@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TeenCall — مكالمات الطلاب والأصدقاء</title>
+
+<meta name="description" content="TeenCall — مكالمات صوت وفيديو بسيطة ومباشرة للطلاب والأصدقاء." />
+<meta name="theme-color" content="#180a1f" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg: #180a1f;
+    --bg-2: #241026;
+    --panel: #2a1430;
+    --text: #fff5f8;
+    --muted: #d9a7c0;
+    --accent: #ffb347;
+    --accent-2: #ff5e7e;
+    --success: #7bf0b1;
+    --danger: #ff5e7e;
+    --glass: rgba(255, 255, 255, 0.08);
+    --line: rgba(255, 255, 255, 0.12);
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+    --radius: 22px;
+  }
+
+  body.day {
+    --bg: #fff4ea;
+    --bg-2: #ffe9d8;
+    --panel: #ffffff;
+    --text: #351f2d;
+    --muted: #90677d;
+    --glass: rgba(255, 255, 255, 0.72);
+    --line: rgba(74, 39, 63, 0.1);
+    --shadow: 0 12px 30px rgba(99, 45, 70, 0.12);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+  }
+
+  body {
+    font-family: "Cairo", system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255, 179, 71, 0.22), transparent 28%),
+      radial-gradient(circle at 85% 18%, rgba(255, 94, 126, 0.25), transparent 28%),
+      linear-gradient(160deg, var(--bg), var(--bg-2));
+    min-height: 100dvh;
+  }
+
+  [hidden] { display: none !important; }
+
+  body.reduce-motion *,
+  body.reduce-motion *::before,
+  body.reduce-motion *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 16px;
+    padding: 11px 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #29111d;
+    box-shadow: var(--shadow);
+  }
+
+  button.secondary {
+    background: var(--glass);
+    color: var(--text);
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    outline: none;
+  }
+
+  input::placeholder { color: var(--muted); }
+
+  .small {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    backdrop-filter: blur(14px);
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  /* Splash */
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: white;
+    background:
+      radial-gradient(circle at 50% 75%, rgba(255, 196, 109, 0.35), transparent 32%),
+      linear-gradient(180deg, #240d29, #4b1630 48%, #8f2c4e 78%, #ff8b4d);
+    text-align: center;
+    padding: 24px;
+  }
+
+  .sun {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 28%, #ffe7ae, #ffb347 48%, #ff7a5c 78%, #ff5e7e);
+    box-shadow: 0 0 60px rgba(255, 179, 71, 0.55);
+    animation: sunrise 1.15s ease both;
+  }
+
+  @keyframes sunrise {
+    from { transform: translateY(72px) scale(0.72); opacity: 0.2; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* Auth */
+  .screen {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+  }
+
+  .auth-card {
+    width: min(100%, 460px);
+    text-align: center;
+    display: grid;
+    gap: 14px;
+  }
+
+  .logo {
+    width: 88px;
+    height: 88px;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    font-size: 42px;
+    border-radius: 32px;
+    background: linear-gradient(135deg, rgba(255,179,71,.3), rgba(255,94,126,.3));
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  .error { color: var(--danger); min-height: 20px; margin: 0; }
+
+  /* App shell */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: white;
+    background: linear-gradient(135deg, rgba(255,179,71,.92), rgba(255,94,126,.92));
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+    box-shadow: var(--shadow);
+  }
+
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+  }
+
+  .status {
+    font-size: 12px;
+    opacity: 0.92;
+    margin-top: 2px;
+  }
+
+  .me-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.16);
+    max-width: 40vw;
+  }
+
+  .avatar-img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255,255,255,.45);
+    background: rgba(255,255,255,.18);
+  }
+
+  .avatar-img.large {
+    width: 86px;
+    height: 86px;
+  }
+
+  .main {
+    width: min(100%, 860px);
+    margin: auto;
+    padding: 16px 16px 104px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .tab { display: none; }
+  .tab.active { display: grid; gap: 14px; }
+
+  .section-title {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .idbox {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(0,0,0,.12);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 13px 14px;
+    font-weight: 800;
+    letter-spacing: .3px;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    border-radius: 20px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+  }
+
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: white;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    flex: 0 0 auto;
+    overflow: hidden;
+  }
+
+  .item-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-meta strong { display: block; }
+
+  .item-meta small {
+    color: var(--muted);
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .item-actions button {
+    padding: 10px 11px;
+    border-radius: 14px;
+  }
+
+  .empty {
+    padding: 22px;
+    text-align: center;
+    color: var(--muted);
+    border: 1.5px dashed var(--line);
+    border-radius: 22px;
+  }
+
+  .bottomnav {
+    position: fixed;
+    right: 12px;
+    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 9px;
+    border-radius: 26px;
+    background: rgba(20, 8, 20, 0.72);
+    border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(18px);
+    color: white;
+  }
+
+  body.day .bottomnav {
+    background: rgba(255, 255, 255, .82);
+    color: var(--text);
+  }
+
+  .nav-btn {
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+    border-radius: 18px;
+    padding: 9px 6px;
+    font-size: 13px;
+    opacity: .75;
+  }
+
+  .nav-btn.active {
+    background: linear-gradient(135deg, rgba(255,179,71,.28), rgba(255,94,126,.28));
+    opacity: 1;
+  }
+
+  .nav-btn span {
+    display: block;
+    font-size: 20px;
+    margin-bottom: 3px;
+  }
+
+  /* Call overlay */
+  #callOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: #081018;
+    color: white;
+    overflow: hidden;
+  }
+
+  #remoteVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: radial-gradient(circle at 50% 30%, #281527, #09050a 75%);
+  }
+
+  #localVideo {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    left: 16px;
+    width: 112px;
+    height: 174px;
+    object-fit: cover;
+    border-radius: 22px;
+    border: 2px solid rgba(255,255,255,.35);
+    background: #111;
+    z-index: 5;
+  }
+
+  #localVideo.mirror { transform: scaleX(-1); }
+
+  .call-top {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    right: 16px;
+    z-index: 6;
+    text-align: right;
+    max-width: calc(100vw - 165px);
+  }
+
+  .call-top h2 {
+    margin: 0;
+    font-size: 24px;
+    text-shadow: 0 2px 12px rgba(0,0,0,.45);
+  }
+
+  .call-top .timer {
+    font-size: 15px;
+    opacity: .92;
+    margin-top: 4px;
+  }
+
+  .call-top .state {
+    font-size: 13px;
+    color: #ffd7a1;
+    margin-top: 3px;
+  }
+
+  .reactions {
+    position: absolute;
+    bottom: 92px;
+    right: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    z-index: 7;
+    padding: 0 12px;
+    flex-wrap: wrap;
+  }
+
+  .react-btn {
+    padding: 10px 13px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    color: white;
+    box-shadow: none;
+  }
+
+  .call-controls {
+    position: absolute;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    right: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    padding: 0 14px;
+    z-index: 8;
+  }
+
+  .call-controls button,
+  .call-controls select {
+    background: rgba(255,255,255,.15);
+    color: white;
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: none;
+    border-radius: 18px;
+    padding: 12px 13px;
+  }
+
+  .call-controls button.off {
+    background: rgba(255,94,126,.86);
+  }
+
+  #endBtn {
+    background: rgba(255, 59, 92, 0.92);
+    color: white;
+    padding-inline: 22px;
+  }
+
+  #reactionLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+  }
+
+  .floating {
+    position: absolute;
+    bottom: 22%;
+    font-size: 38px;
+    filter: drop-shadow(0 6px 18px rgba(0,0,0,.3));
+    animation: floatUp 1.7s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(.75); opacity: 0; }
+    14% { opacity: 1; }
+    100% { transform: translateY(-62vh) scale(1.35) rotate(8deg); opacity: 0; }
+  }
+
+  /* Modals */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(0,0,0,.52);
+    backdrop-filter: blur(8px);
+  }
+
+  .modal .card {
+    width: min(100%, 480px);
+    display: grid;
+    gap: 13px;
+  }
+
+  #selfVideo {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 24px;
+    background: #101016;
+    object-fit: cover;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    right: 16px;
+    left: 16px;
+    bottom: 96px;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+    border-radius: 20px;
+    background: rgba(17, 8, 18, .92);
+    color: white;
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: var(--shadow);
+  }
+
+  body.day #toast {
+    background: rgba(54, 25, 40, .94);
+  }
+
+  .setting-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .setting-line:last-of-type { border-bottom: none; }
+
+  .setting-line label { font-weight: 700; }
+
+  .setting-line input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent-2);
+  }
+
+  .muted { color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .topbar h1 { font-size: 19px; }
+    .me-chip { max-width: 48vw; }
+    #localVideo { width: 92px; height: 145px; }
+  }
+</style>
+</head>
+<body>
+<!-- Splash -->
+  <div id="splash">
+    <div class="sun"></div>
+    <h1>TeenCall</h1>
+    <p>مكالمات الطلاب والأصدقاء… عند الغروب 🌅</p>
+  </div>
+
+  <!-- Auth -->
+  <section id="auth" class="screen" hidden>
+    <div class="card auth-card">
+      <div class="logo">🌅</div>
+      <h1 style="margin:0;">TeenCall</h1>
+      <p class="small" style="margin:0;">
+        اكتب اسمك بالحروف الإنجليزية بدون مسافات، مثال:
+        <strong>ali-26</strong>
+      </p>
+      <input id="authName" placeholder="ali-26" autocomplete="off" />
+      <button id="enterBtn">دخول 🌅</button>
+      <p id="authError" class="error"></p>
+      <p class="small">
+        لا نطلب بريدًا ولا كلمة مرور. اسمك يٌحفظ على جهازك فقط.
+      </p>
+    </div>
+  </section>
+
+  <!-- App -->
+  <main id="app" hidden>
+    <header class="topbar">
+      <div>
+        <h1>TeenCall 🌅</h1>
+        <div id="peerStatus" class="status">جارٍ الاتصال…</div>
+      </div>
+      <div class="me-chip">
+        <img id="topAvatar" class="avatar-img" alt="" hidden />
+        <strong id="topName"></strong>
+      </div>
+    </header>
+
+    <div class="main">
+
+      <!-- Home -->
+      <section id="tab-home" class="tab active">
+        <div class="card grid">
+          <h2 class="section-title">معرفك</h2>
+          <div class="idbox">
+            <span id="myId">…</span>
+            <span>🌅</span>
+          </div>
+          <div class="row">
+            <button id="copyIdBtn">نسخ المعرف</button>
+            <button id="shareIdBtn" class="secondary">مشاركة الدعوة</button>
+          </div>
+          <p class="small">
+            شارك معرفك مع صديقك، ثم ليضفك من تبويب الأصدقاء ويضغط 🎙 أو 🎥.
+          </p>
+        </div>
+
+        <div class="card grid">
+          <h2 class="section-title">إضافة صديق</h2>
+          <input id="friendNameInput" placeholder="اكتب معرف صديقك، مثال: sara-15" autocomplete="off" />
+          <button id="addFriendBtn">إضافة صديق</button>
+        </div>
+
+        <div class="card grid">
+          <h2 class="section-title">أدوات</h2>
+          <button id="selfCheckBtn" class="secondary">🪞 فحص الجهاز قبل المكالمة</button>
+          <p class="small">
+            جرّب الكاميرا والمايكروفون وحدك بدون الاتصال بأي شخص.
+          </p>
+        </div>
+      </section>
+
+      <!-- Friends -->
+      <section id="tab-friends" class="tab">
+        <div class="card grid">
+          <h2 class="section-title">الأصدقاء</h2>
+          <input id="friendSearch" placeholder="ابحث عن صديق…" autocomplete="off" />
+          <div id="friendsList" class="grid"></div>
+          <div id="friendsEmpty" class="empty">
+            لا يوجد أصدقاء بعد. أضف صديقًا بمعرفه من التبويب الرئيسي.
+          </div>
+        </div>
+      </section>
+
+      <!-- Calls -->
+      <section id="tab-calls" class="tab">
+        <div class="card grid">
+          <div class="row" style="justify-content: space-between;">
+            <h2 class="section-title">سجل المكالمات</h2>
+            <button id="clearHistoryBtn" class="secondary">مسح السجل</button>
+          </div>
+          <div id="historyList" class="grid"></div>
+          <div id="callsEmpty" class="empty">
+            لا توجد مكالمات بعد. ابدأ مكالمة مع صديق من تبويب الأصدقاء.
+          </div>
+          <p class="small">السجل محفوظ على جهازك فقط.</p>
+        </div>
+      </section>
+
+      <!-- Profile -->
+      <section id="tab-profile" class="tab">
+        <div class="card grid">
+          <h2 class="section-title">ملفي</h2>
+
+          <div class="row" style="gap:14px;">
+            <img id="profileAvatar" class="avatar-img large" alt="" hidden />
+            <div class="grid" style="flex:1;">
+              <strong id="profileName"></strong>
+              <div class="row">
+                <button id="avatarBtn" class="secondary">تغيير الصورة</button>
+              </div>
+              <input id="avatarInput" type="file" accept="image/*" hidden />
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none;">
+            <div class="setting-line">
+              <label for="themeToggle">الوضع النهاري ☀️</label>
+              <input id="themeToggle" type="checkbox" />
+            </div>
+
+            <div class="setting-line">
+              <label for="reduceMotionToggle">تقليل الحركة</label>
+              <input id="reduceMotionToggle" type="checkbox" />
+            </div>
+
+            <div class="setting-line">
+              <label for="soundToggle">أصوات التطبيق</label>
+              <input id="soundToggle" type="checkbox" />
+            </div>
+
+            <div class="setting-line">
+              <label for="mirrorToggle">مرآة الفيديو المحلي</label>
+              <input id="mirrorToggle" type="checkbox" />
+            </div>
+
+            <div class="setting-line">
+              <label for="qualitySelect">جودة الفيديو</label>
+              <select id="qualitySelect" style="width:130px;">
+                <option value="240">240p</option>
+                <option value="480">480p</option>
+                <option value="720" selected>720p</option>
+              </select>
+            </div>
+
+            <div class="setting-line">
+              <label for="ringtoneSelect">نغمة الرنين</label>
+              <select id="ringtoneSelect" style="width:130px;">
+                <option value="classic" selected>كلاسيك</option>
+                <option value="bells">أجراس</option>
+                <option value="pulse">نبض</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="logoutBtn" class="secondary">تسجيل الخروج من هذا الجهاز</button>
+          <p class="small">
+            الخروج يحذف اسمك من هذا الجهاز فقط، ولا يحذف الأصدقاء أو السجل.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom nav -->
+    <nav class="bottomnav">
+      <button class="nav-btn active" data-tab="home">
+        <span>🏠</span>
+        الرئيسية
+      </button>
+      <button class="nav-btn" data-tab="friends">
+        <span>👥</span>
+        الأصدقاء
+      </button>
+      <button class="nav-btn" data-tab="calls">
+        <span>📞</span>
+        المكالمات
+      </button>
+      <button class="nav-btn" data-tab="profile">
+        <span>🌙</span>
+        ملفي
+      </button>
+    </nav>
+  </main>
+  <!-- Call overlay -->
+  <div id="callOverlay" hidden>
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" class="mirror" muted autoplay playsinline></video>
+
+    <div class="call-top">
+      <h2 id="callName"></h2>
+      <div id="callTimer" class="timer">00:00</div>
+      <div id="callStatus" class="state">جارٍ الاتصال…</div>
+    </div>
+
+    <div id="reactionLayer"></div>
+
+    <div class="reactions">
+      <button class="react-btn" data-emoji="❤️">❤️</button>
+      <button class="react-btn" data-emoji="🔥">🔥</button>
+      <button class="react-btn" data-emoji="😂">😂</button>
+      <button class="react-btn" data-emoji="👏">👏</button>
+      <button class="react-btn" data-emoji="✨">✨</button>
+    </div>
+
+    <div class="call-controls">
+      <select id="filterSelect" title="فلتر">
+        <option value="none">بدون فلتر</option>
+        <option value="sunset">دافئ الغروب</option>
+        <option value="dawn">بارد الفجر</option>
+        <option value="night">ليلي أبيض وأسود</option>
+        <option value="vivid">حيوي</option>
+      </select>
+
+      <button id="flipBtn" title="قلب الكاميرا">🔄</button>
+      <button id="micBtn" title="المايكروفون">🎙️</button>
+      <button id="camBtn" title="الكاميرا">🎥</button>
+      <button id="endBtn" title="إنهاء">📵</button>
+    </div>
+  </div>
+
+  <!-- Incoming call -->
+  <div id="incomingModal" class="modal" hidden>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:52px;">📲</div>
+      <h2 id="incomingName" style="margin:0;"></h2>
+      <p id="incomingType" class="muted" style="margin:6px 0 0;"></p>
+      <div class="row" style="justify-content:center;">
+        <button id="acceptBtn">رد ✅</button>
+        <button id="rejectBtn" class="secondary">رفض ❌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Self check -->
+  <div id="selfCheckModal" class="modal" hidden>
+    <div class="card">
+      <h2 class="section-title">🪞 فحص الجهاز</h2>
+      <video id="selfVideo" muted autoplay playsinline></video>
+      <div class="row">
+        <button id="selfStartBtn">تشغيل</button>
+        <button id="selfFlipBtn" class="secondary">قلب الكاميرا</button>
+        <button id="selfStopBtn" class="secondary">إيقاف</button>
+        <button id="selfCloseBtn" class="secondary">إغلاق</button>
+      </div>
+      <p class="small">هذا الفحص محلي فقط ولا يرسل شيئًا لأي شخص.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" hidden>
+    <span id="toastText"></span>
+    <button id="toastAction" class="secondary" hidden></button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script>
+  const APP_PREFIX = "teencall-v1-";
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+    const esc = (s) =>
+      String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+
+    const sanitize = (name) =>
+      String(name || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9\-_]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+
+    function load(key, fallback) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return v === null || v === undefined ? fallback : v;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function save(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    let me = load("tc_me", null);
+    let settings = Object.assign(
+      {
+        theme: "sunset",
+        reduceMotion: false,
+        sound: true,
+        quality: "720",
+        ringtone: "classic",
+        mirror: true
+      },
+      load("tc_settings", {})
+    );
+
+    let friends = load("tc_friends", []);
+    let history = load("tc_history", []);
+
+    let peer = null;
+    let activeCall = null;
+    let localStream = null;
+    let remoteStream = null;
+    let activeData = null;
+    let pendingCall = null;
+
+    const dataConns = new Map();
+
+    let callActive = false;
+    let callAnswered = false;
+    let callDirection = "out";
+    let currentCallKind = "audio";
+    let callFriend = null;
+    let connectedAt = 0;
+
+    let incomingName = "";
+    let incomingType = "audio";
+
+    let timerInt = null;
+    let callTimeout = null;
+    let incomingTimeout = null;
+    let ringInterval = null;
+    let audioCtx = null;
+    let toastTimer = null;
+
+    let currentFacing = "user";
+    let micOn = true;
+    let camOn = true;
+    let currentFilter = "none";
+
+    let selfStream = null;
+    let selfFacing = "user";
+
+    const FILTERS = {
+      none: "none",
+      sunset: "sepia(0.32) saturate(1.3) hue-rotate(-12deg) brightness(1.02)",
+      dawn: "saturate(0.9) brightness(1.08) hue-rotate(18deg)",
+      night: "grayscale(1) contrast(1.15) brightness(.95)",
+      vivid: "saturate(1.6) contrast(1.12)"
+    };
+
+    const STATUS_TEXT = {
+      completed: "مكتملة",
+      no_answer: "لم يرد",
+      canceled: "ملغاة",
+      missed: "فائتة",
+      rejected: "مرفوضة",
+      failed: "فشل",
+      unavailable: "غير متاح"
+    };
+
+    function fullId() {
+      return APP_PREFIX + me.name;
+    }
+
+    function setStatus(text) {
+      $("#peerStatus").textContent = text;
+    }
+
+    function toast(msg, actionText = "", action = null) {
+      $("#toastText").textContent = msg;
+      const btn = $("#toastAction");
+
+      if (actionText && typeof action === "function") {
+        btn.hidden = false;
+        btn.textContent = actionText;
+        btn.onclick = () => {
+          action();
+          hideToast();
+        };
+      } else {
+        btn.hidden = true;
+        btn.onclick = null;
+      }
+
+      $("#toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4200);
+    }
+
+    function hideToast() {
+      $("#toast").hidden = true;
+    }
+
+    function applySettings() {
+      document.body.classList.toggle("day", settings.theme === "day");
+      document.body.classList.toggle("reduce-motion", settings.reduceMotion);
+
+      $("#themeToggle").checked = settings.theme === "day";
+      $("#reduceMotionToggle").checked = settings.reduceMotion;
+      $("#soundToggle").checked = settings.sound;
+      $("#mirrorToggle").checked = settings.mirror;
+      $("#qualitySelect").value = settings.quality;
+      $("#ringtoneSelect").value = settings.ringtone;
+
+      if (localStream) {
+        $("#localVideo").classList.toggle("mirror", settings.mirror && currentFacing === "user");
+      }
+    }
+
+    function saveSettings() {
+      save("tc_settings", settings);
+    }
+
+    function renderMe() {
+      $("#topName").textContent = me.name;
+      $("#myId").textContent = me.name;
+      $("#profileName").textContent = "@" + me.name;
+
+      $$(".avatar-img").forEach((img) => {
+        if (me.avatar) {
+          img.src = me.avatar;
+          img.hidden = false;
+        } else {
+          img.hidden = true;
+        }
+      });
+    }
+
+    function renderFriends() {
+      const q = ($("#friendSearch").value || "").trim().toLowerCase();
+      const list = friends.filter((f) => f.name.includes(q));
+
+      $("#friendsEmpty").hidden = list.length > 0;
+
+      $("#friendsList").innerHTML = list
+        .map(
+          (f) => `
+            <div class="item">
+              <div class="avatar">${esc(f.name[0] ? f.name[0].toUpperCase() : "؟")}</div>
+              <div class="item-meta">
+                <strong>${esc(f.name)}</strong>
+                <small>${esc(f.fullId)}</small>
+              </div>
+              <div class="item-actions">
+                <button onclick="startCallByName('${f.name}', 'audio')" title="مكالمة صوتية">🎙</button>
+                <button onclick="startCallByName('${f.name}', 'video')" title="مكالمة فيديو">🎥</button>
+                <button onclick="removeFriend('${f.name}')" title="حذف">🗑</button>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function renderHistory() {
+      $("#callsEmpty").hidden = history.length > 0;
+
+      $("#historyList").innerHTML = history
+        .map(
+          (h) => `
+            <div class="item">
+              <div class="avatar">${h.dir === "in" ? "⬅️" : "➡️"}</div>
+              <div class="item-meta">
+                <strong>${esc(h.name)}</strong>
+                <small>
+                  ${h.type === "video" ? "🎥 فيديو" : "🎙 صوت"} ·
+                  ${timeAgo(h.at)} ·
+                  ${h.duration ? fmtDuration(h.duration) : (STATUS_TEXT[h.status] || h.status)}
+                </small>
+              </div>
+              <div class="item-actions">
+                <button onclick="redial('${h.fullId}', '${esc(h.name)}', '${h.type}')">📞</button>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function timeAgo(ts) {
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 60) return "الآن";
+
+      const m = Math.floor(diff / 60);
+      if (m < 60) return `قبل ${m} د`;
+
+      const h = Math.floor(m / 60);
+      if (h < 24) {
+        if (h === 1) return "قبل ساعة";
+        if (h === 2) return "قبل ساعتين";
+        return `قبل ${h} ساعات`;
+      }
+
+      const d = Math.floor(h / 24);
+      if (d === 1) return "أمس";
+      return `قبل ${d} أيام`;
+    }
+
+    function fmtClock(totalSeconds) {
+      const m = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const s = String(totalSeconds % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function fmtDuration(totalSeconds) {
+      if (totalSeconds < 60) return `${totalSeconds} ث`;
+      const m = Math.floor(totalSeconds / 60);
+      if (m < 60) return `${m} د`;
+      const h = Math.floor(m / 60);
+      return `${h} س ${m % 60} د`;
+    }
+
+    function addHistory(entry) {
+      const item = {
+        id: Date.now().toString(36) + Math.random().toString(16).slice(2),
+        at: Date.now(),
+        duration: 0,
+        ...entry
+      };
+
+      history.unshift(item);
+      history = history.slice(0, 200);
+      save("tc_history", history);
+      renderHistory();
+    }
+
+    function stopStream(stream) {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+      }
+    }
+    function initPeer() {
+      if (peer) {
+        try { peer.destroy(); } catch {}
+      }
+
+      setStatus("جارٍ الاتصال…");
+
+      peer = new Peer(fullId(), {
+        debug: 1,
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        }
+      });
+
+      peer.on("open", () => {
+        setStatus("متصل 🟢");
+      });
+
+      peer.on("disconnected", () => {
+        setStatus("انقطع الاتصال 🟡");
+      });
+
+      peer.on("error", (err) => {
+        console.error("Peer error:", err);
+
+        if (err.type === "unavailable-id") {
+          setStatus("الاسم مستخدم ❌");
+          localStorage.removeItem("tc_me");
+          alert("هذا الاسم مستخدم بالفعل، اختر اسمًا آخر.");
+          location.reload();
+          return;
+        }
+
+        if (err.type === "peer-unavailable") {
+          if (callActive) {
+            endCall("unavailable");
+          } else {
+            toast("الصديق غير متاح الآن.");
+          }
+          return;
+        }
+
+        setStatus("خطأ: " + err.type);
+      });
+
+      peer.on("call", onIncomingCall);
+      peer.on("connection", setupDataConn);
+    }
+
+    function setupDataConn(conn) {
+      dataConns.set(conn.peer, conn);
+
+      conn.on("open", () => {
+        if (activeCall && conn.peer === activeCall.peer) {
+          activeData = conn;
+        }
+      });
+
+      conn.on("data", (d) => handleData(d, conn));
+
+      conn.on("close", () => {
+        if (activeData === conn) activeData = null;
+        dataConns.delete(conn.peer);
+      });
+
+      conn.on("error", () => {});
+    }
+
+    function openDataTo(peerId) {
+      if (!peer || peer.destroyed) return;
+
+      const existing = dataConns.get(peerId);
+      if (existing && existing.open) {
+        if (activeCall && activeCall.peer === peerId) activeData = existing;
+        return;
+      }
+
+      const conn = peer.connect(peerId, {
+        metadata: { name: me.name }
+      });
+
+      setupDataConn(conn);
+    }
+
+    function sendData(obj) {
+      if (activeData && activeData.open) {
+        try {
+          activeData.send(obj);
+        } catch {}
+      }
+    }
+
+    function handleData(data, conn) {
+      if (!data || typeof data !== "object") return;
+
+      if (activeCall && conn.peer === activeCall.peer) {
+        activeData = conn;
+      }
+
+      if (data.type === "reaction") {
+        showFloating(data.emoji);
+      }
+
+      if (data.type === "filter") {
+        currentFilter = data.value;
+        $("#filterSelect").value = currentFilter;
+        applyFilter(currentFilter);
+      }
+    }
+
+    function getMedia(kind) {
+      const audio = {
+        echoCancellation: true,
+        noiseSuppression: true
+      };
+
+      if (kind === "audio") {
+        return navigator.mediaDevices.getUserMedia({ audio, video: false });
+      }
+
+      const q = Number(settings.quality) || 720;
+
+      return navigator.mediaDevices.getUserMedia({
+        audio,
+        video: {
+          facingMode: currentFacing,
+          width: { ideal: Math.floor(q * 0.75) },
+          height: { ideal: q }
+        }
+      });
+    }
+
+    function showCallOverlay(name, type) {
+      $("#callOverlay").hidden = false;
+      $("#callName").textContent = name;
+      $("#callStatus").textContent = "جارٍ الاتصال…";
+      $("#callTimer").textContent = "00:00";
+
+      $("#filterSelect").value = currentFilter;
+
+      $("#micBtn").disabled = false;
+      $("#camBtn").disabled = type !== "video";
+      $("#flipBtn").disabled = type !== "video";
+
+      $("#localVideo").style.display = type === "video" ? "block" : "none";
+
+      updateCallButtons();
+    }
+
+    function hideCallOverlay() {
+      $("#callOverlay").hidden = true;
+      $("#callStatus").textContent = "";
+      $("#callTimer").textContent = "00:00";
+    }
+
+    function updateCallButtons() {
+      $("#micBtn").classList.toggle("off", !micOn);
+      $("#micBtn").textContent = micOn ? "🎙️" : "🔇";
+
+      $("#camBtn").classList.toggle("off", !camOn);
+      $("#camBtn").textContent = camOn ? "🎥" : "🚫";
+    }
+
+    function attachLocal() {
+      const lv = $("#localVideo");
+      lv.srcObject = localStream;
+      lv.muted = true;
+      lv.style.display = currentCallKind === "video" ? "block" : "none";
+      lv.classList.toggle("mirror", settings.mirror && currentFacing === "user");
+      applyFilter(currentFilter);
+    }
+
+    function setupCallEvents(call) {
+      call.on("stream", (remote) => {
+        remoteStream = remote;
+        $("#remoteVideo").srcObject = remote;
+
+        callAnswered = true;
+        connectedAt = Date.now();
+
+        $("#callStatus").textContent = "متصل";
+        stopRing();
+        startTimer();
+
+        if (callTimeout) clearTimeout(callTimeout);
+      });
+
+      call.on("close", () => {
+        endCall(callAnswered ? "completed" : callDirection === "out" ? "canceled" : "missed");
+      });
+
+      call.on("error", () => {
+        endCall("failed");
+      });
+    }
+
+    async function startCall(friend, type) {
+      if (!peer || peer.destroyed) {
+        toast("الاتصال غير جاهز بعد.");
+        return;
+      }
+
+      if (callActive) {
+        toast("أنهِ المكالمة الحالية أولاَ.");
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast("المتصفح لا يدعم المكالمات.");
+        return;
+      }
+
+      callFriend = friend;
+      callDirection = "out";
+      currentCallKind = type;
+      callAnswered = false;
+      callActive = true;
+      micOn = true;
+      camOn = true;
+
+      showCallOverlay(friend.name, type);
+
+      try {
+        localStream = await getMedia(type);
+        attachLocal();
+      } catch (e) {
+        console.error(e);
+        callActive = false;
+        hideCallOverlay();
+        toast("تعذر الوصول إلى الكاميرا أو المايكروفون.");
+        return;
+      }
+
+      activeCall = peer.call(friend.fullId, localStream, {
+        metadata: {
+          type,
+          name: me.name
+        }
+      });
+
+      setupCallEvents(activeCall);
+      openDataTo(friend.fullId);
+      playRing();
+
+      callTimeout = setTimeout(() => {
+        if (!callAnswered) {
+          endCall("no_answer");
+        }
+      }, 35000);
+    }
+
+    function startCallByName(name, type) {
+      const f = friends.find((x) => x.name === name);
+      if (f) startCall(f, type);
+    }
+
+    function redial(fullId, name, type) {
+      startCall({ name, fullId }, type);
+    }
+
+    function onIncomingCall(call) {
+      if (callActive) {
+        try { call.close(); } catch {}
+        return;
+      }
+
+      pendingCall = call;
+
+      const meta = call.metadata || {};
+      incomingType = meta.type === "video" ? "video" : "audio";
+      incomingName = sanitize(meta.name) || String(call.peer).replace(APP_PREFIX, "");
+
+      $("#incomingName").textContent = incomingName;
+      $("#incomingType").textContent =
+        incomingType === "video"
+          ? "🎥 مكالمة فيديو واردة"
+          : "🎙 مكالمة صوتية واردة";
+
+      $("#incomingModal").hidden = false;
+      playRing();
+
+      incomingTimeout = setTimeout(() => {
+        missIncoming("missed");
+      }, 30000);
+    }
+
+    $("#acceptBtn").onclick = async () => {
+      if (!pendingCall) return;
+
+      const call = pendingCall;
+      pendingCall = null;
+
+      clearTimeout(incomingTimeout);
+      stopRing();
+      $("#incomingModal").hidden = true;
+
+      callFriend = {
+        name: incomingName,
+        fullId: call.peer
+      };
+
+      callDirection = "in";
+      currentCallKind = incomingType;
+      callAnswered = false;
+      callActive = true;
+      micOn = true;
+      camOn = true;
+
+      showCallOverlay(incomingName, incomingType);
+
+      try {
+        localStream = await getMedia(incomingType);
+        attachLocal();
+      } catch (e) {
+        console.error(e);
+        try { call.close(); } catch {}
+        callActive = false;
+        hideCallOverlay();
+        toast("تعذر الوصول إلى الكاميرا أو المايكروفون.");
+        return;
+      }
+
+      call.answer(localStream);
+      activeCall = call;
+      setupCallEvents(call);
+      openDataTo(call.peer);
+    };
+
+    $("#rejectBtn").onclick = () => {
+      missIncoming("rejected");
+    };
+
+    function missIncoming(status) {
+      if (pendingCall) {
+        const call = pendingCall;
+        pendingCall = null;
+
+        try { call.close(); } catch {}
+
+        addHistory({
+          name: incomingName,
+          fullId: call.peer,
+          type: incomingType,
+          dir: "in",
+          status,
+          duration: 0
+        });
+      }
+
+      stopRing();
+      clearTimeout(incomingTimeout);
+      $("#incomingModal").hidden = true;
+    }
+
+    function endCall(status) {
+      if (!callActive) return;
+
+      callActive = false;
+      stopRing();
+
+      if (callTimeout) clearTimeout(callTimeout);
+
+      const duration = connectedAt
+        ? Math.max(0, Math.round((Date.now() - connectedAt) / 1000))
+        : 0;
+
+      if (callFriend) {
+        addHistory({
+          name: callFriend.name,
+          fullId: callFriend.fullId,
+          type: currentCallKind,
+          dir: callDirection,
+          status,
+          duration
+        });
+      }
+
+      cleanupMedia();
+      hideCallOverlay();
+    }
+
+    function cleanupMedia() {
+      if (activeCall) {
+        try { activeCall.close(); } catch {}
+        activeCall = null;
+      }
+
+      stopStream(localStream);
+      stopStream(remoteStream);
+
+      localStream = null;
+      remoteStream = null;
+
+      $("#localVideo").srcObject = null;
+      $("#remoteVideo").srcObject = null;
+
+      stopTimer();
+      connectedAt = 0;
+      callAnswered = false;
+      activeData = null;
+    }
+
+    $("#endBtn").onclick = () => {
+      endCall(callAnswered ? "completed" : callDirection === "out" ? "canceled" : "missed");
+    };
+
+    $("#micBtn").onclick = () => {
+      if (!localStream) return;
+
+      micOn = !micOn;
+      localStream.getAudioTracks().forEach((t) => (t.enabled = micOn));
+      updateCallButtons();
+      sendData({ type: "mic", value: micOn });
+    };
+
+    $("#camBtn").onclick = () => {
+      if (currentCallKind !== "video" || !localStream) return;
+
+      const tracks = localStream.getVideoTracks();
+      if (!tracks.length) return;
+
+      camOn = !camOn;
+      tracks.forEach((t) => (t.enabled = camOn));
+      updateCallButtons();
+      sendData({ type: "cam", value: camOn });
+    };
+
+    $("#flipBtn").onclick = async () => {
+      if (currentCallKind !== "video" || !localStream) return;
+
+      currentFacing = currentFacing === "user" ? "environment" : "user";
+
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: currentFacing,
+            height: { ideal: Number(settings.quality) || 720 }
+          }
+        });
+
+        const newTrack = newStream.getVideoTracks()[0];
+        const oldTrack = localStream.getVideoTracks()[0];
+
+        if (activeCall && activeCall.peerConnection) {
+          const sender = activeCall.peerConnection
+            .getSenders()
+            .find((s) => s.track && s.track.kind === "video");
+
+          if (sender) {
+            await sender.replaceTrack(newTrack);
+          }
+        }
+
+        if (oldTrack) {
+          localStream.removeTrack(oldTrack);
+          oldTrack.stop();
+        }
+
+        localStream.addTrack(newTrack);
+        $("#localVideo").srcObject = localStream;
+        $("#localVideo").classList.toggle("mirror", settings.mirror && currentFacing === "user");
+        applyFilter(currentFilter);
+      } catch (e) {
+        console.error(e);
+        toast("تعذر قلب الكاميرا.");
+      }
+    };
+
+    $("#filterSelect").onchange = () => {
+      currentFilter = $("#filterSelect").value;
+      applyFilter(currentFilter);
+      sendData({ type: "filter", value: currentFilter });
+    };
+
+    function applyFilter(name) {
+      const f = FILTERS[name] || "none";
+      $("#localVideo").style.filter = f;
+      $("#remoteVideo").style.filter = f;
+      $("#selfVideo").style.filter = f;
+    }
+
+    $$(".react-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const emoji = btn.dataset.emoji;
+        showFloating(emoji);
+        sendData({ type: "reaction", emoji });
+      };
+    });
+
+    function showFloating(emoji) {
+      const layer = $("#reactionLayer");
+      const el = document.createElement("div");
+      el.className = "floating";
+      el.textContent = emoji;
+      el.style.right = 18 + Math.random() * 58 + "%";
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1800);
+    }
+    function startTimer() {
+      stopTimer();
+      $("#callTimer").textContent = "00:00";
+
+      timerInt = setInterval(() => {
+        const s = Math.floor((Date.now() - connectedAt) / 1000);
+        $("#callTimer").textContent = fmtClock(s);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInt);
+      timerInt = null;
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playRing() {
+      if (!settings.sound) return;
+
+      stopRing();
+      ensureAudio();
+      ringOnce();
+
+      ringInterval = setInterval(() => {
+        ringOnce();
+      }, 1300);
+    }
+
+    function stopRing() {
+      clearInterval(ringInterval);
+      ringInterval = null;
+    }
+
+    function ringOnce() {
+      const r = settings.ringtone;
+
+      if (r === "bells") {
+        beep(1318, 0.12, "triangle", 0.07);
+        setTimeout(() => beep(1568, 0.12, "triangle", 0.06), 150);
+        setTimeout(() => beep(1976, 0.18, "triangle", 0.05), 300);
+      } else if (r === "pulse") {
+        beep(220, 0.08, "square", 0.05);
+        setTimeout(() => beep(330, 0.08, "square", 0.05), 130);
+        setTimeout(() => beep(220, 0.08, "square", 0.05), 260);
+      } else {
+        beep(784, 0.16, "sine", 0.07);
+        setTimeout(() => beep(659, 0.16, "sine", 0.06), 200);
+        setTimeout(() => beep(587, 0.22, "sine", 0.06), 400);
+      }
+    }
+
+    function beep(freq, dur, type = "sine", gain = 0.06) {
+      if (!audioCtx) return;
+
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = gain;
+
+      o.connect(g);
+      g.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+      o.start(now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.stop(now + dur + 0.02);
+    }
+
+    $("#copyIdBtn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(me.name);
+        toast("تم نسخ المعرف.");
+      } catch {
+        toast("تعذر النسخ.");
+      }
+    };
+
+    $("#shareIdBtn").onclick = async () => {
+      const text = `اتصل بي على TeenCall 🌅\nمعرفي: ${me.name}\nالرابط: ${location.href}`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "TeenCall",
+            text
+          });
+        } catch {}
+      } else {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("تم نسخ الدعوة.");
+        } catch {
+          toast("تعذر المشاركة.");
+        }
+      }
+    };
+
+    $("#addFriendBtn").onclick = () => {
+      const name = sanitize($("#friendNameInput").value);
+
+      if (!name) {
+        toast("اكتب معرفًا صالحًا.");
+        return;
+      }
+
+      if (name === me.name) {
+        toast("لا يمكنك إضافة نفسك.");
+        return;
+      }
+
+      if (friends.some((f) => f.name === name)) {
+        toast("هذا الصديق موجود مسبقًا.");
+        return;
+      }
+
+      friends.unshift({
+        name,
+        fullId: APP_PREFIX + name,
+        addedAt: Date.now()
+      });
+
+      save("tc_friends", friends);
+      $("#friendNameInput").value = "";
+      renderFriends();
+      toast("تمت إضافة الصديق.");
+    };
+
+    $("#friendSearch").oninput = () => {
+      renderFriends();
+    };
+
+    function removeFriend(name) {
+      const idx = friends.findIndex((f) => f.name === name);
+      if (idx < 0) return;
+
+      const removed = friends.splice(idx, 1)[0];
+      save("tc_friends", friends);
+      renderFriends();
+
+      toast("تم حذف " + name, "تراجع", () => {
+        friends.splice(idx, 0, removed);
+        save("tc_friends", friends);
+        renderFriends();
+      });
+    }
+
+    $("#clearHistoryBtn").onclick = () => {
+      if (!history.length) return;
+
+      const old = history;
+      history = [];
+      save("tc_history", history);
+      renderHistory();
+
+      toast("تم مسح السجل", "تراجع", () => {
+        history = old;
+        save("tc_history", history);
+        renderHistory();
+      });
+    };
+
+    $("#avatarBtn").onclick = () => {
+      $("#avatarInput").click();
+    };
+
+    $("#avatarInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = (ev) => {
+        const img = new Image();
+
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 128;
+          canvas.height = 128;
+
+          const ctx = canvas.getContext("2d");
+          const scale = Math.max(128 / img.width, 128 / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+
+          ctx.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
+
+          me.avatar = canvas.toDataURL("image/jpeg", 0.82);
+          save("tc_me", me);
+          renderMe();
+          toast("تم تحديث الصورة.");
+        };
+
+        img.src = ev.target.result;
+      };
+
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    };
+
+    $("#themeToggle").onchange = (e) => {
+      settings.theme = e.target.checked ? "day" : "sunset";
+      saveSettings();
+      applySettings();
+    };
+
+    $("#reduceMotionToggle").onchange = (e) => {
+      settings.reduceMotion = e.target.checked;
+      saveSettings();
+      applySettings();
+    };
+
+    $("#soundToggle").onchange = (e) => {
+      settings.sound = e.target.checked;
+      saveSettings();
+    };
+
+    $("#mirrorToggle").onchange = (e) => {
+      settings.mirror = e.target.checked;
+      saveSettings();
+      applySettings();
+    };
+
+    $("#qualitySelect").onchange = (e) => {
+      settings.quality = e.target.value;
+      saveSettings();
+      toast("سيتم تطبيق الجودة في المكالمة القادمة.");
+    };
+
+    $("#ringtoneSelect").onchange = (e) => {
+      settings.ringtone = e.target.value;
+      saveSettings();
+      playRing();
+      setTimeout(stopRing, 1300);
+    };
+
+    $("#logoutBtn").onclick = () => {
+      if (confirm("تسجيل الخروج؟ سيتم حذف اسمك من هذا الجهاز فقط.")) {
+        logout(true);
+      }
+    };
+
+    function logout(clearMe = true) {
+      stopRing();
+
+      if (peer) {
+        try { peer.destroy(); } catch {}
+      }
+
+      if (clearMe) {
+        localStorage.removeItem("tc_me");
+        location.reload();
+      }
+    }
+
+    $("#selfCheckBtn").onclick = () => {
+      $("#selfCheckModal").hidden = false;
+    };
+
+    $("#selfStartBtn").onclick = async () => {
+      try {
+        selfStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: { facingMode: selfFacing }
+        });
+        $("#selfVideo").srcObject = selfStream;
+      } catch {
+        toast("تعذر الوصول إلى الكاميرا أو المايكروفون.");
+      }
+    };
+
+    $("#selfFlipBtn").onclick = async () => {
+      selfFacing = selfFacing === "user" ? "environment" : "user";
+
+      if (selfStream) {
+        stopStream(selfStream);
+
+        try {
+          selfStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: { facingMode: selfFacing }
+          });
+          $("#selfVideo").srcObject = selfStream;
+        } catch {}
+      }
+    };
+
+    $("#selfStopBtn").onclick = () => {
+      stopStream(selfStream);
+      selfStream = null;
+      $("#selfVideo").srcObject = null;
+    };
+
+    $("#selfCloseBtn").onclick = () => {
+      stopStream(selfStream);
+      selfStream = null;
+      $("#selfVideo").srcObject = null;
+      $("#selfCheckModal").hidden = true;
+    };
+
+    $$(".nav-btn").forEach((btn) => {
+      btn.onclick = () => {
+        $$(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        $$(".tab").forEach((t) => t.classList.remove("active"));
+        $("#tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    $("#enterBtn").onclick = () => {
+      const name = sanitize($("#authName").value);
+
+      if (!name) {
+        $("#authError").textContent = "اكتب اسمًا إنجليزيًا صالحًا، مثل ali-26";
+        return;
+      }
+
+      me = {
+        name,
+        avatar: ""
+      };
+
+      save("tc_me", me);
+      enterApp();
+    };
+
+    function enterApp() {
+      $("#auth").hidden = true;
+      $("#app").hidden = false;
+
+      renderMe();
+      renderFriends();
+      renderHistory();
+      applySettings();
+      initPeer();
+    }
+
+    function registerSW() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      registerSW();
+
+      setTimeout(() => {
+        $("#splash").hidden = true;
+      }, 1200);
+
+      applySettings();
+
+      if (me && me.name) {
+        enterApp();
+      } else {
+        $("#auth").hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>
