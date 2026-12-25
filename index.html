@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TeenCall — مراسلة ومكالمات الطلاب</title>
+<meta name="theme-color" content="#180a1f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#180a1f; --bg-2:#241026; --surface:rgba(255,255,255,.07);
+    --text:#fff5f8; --muted:#d9a7c0; --line:rgba(255,255,255,.12);
+    --amber:#ffb347; --rose:#ff5e7e; --magenta:#ff2e97; --violet:#8b5cf6;
+    --ok:#3ddc84; --warn:#ffc53d; --danger:#ff3b5c; --info:#4cc9f0;
+    --radius:22px; --shadow:0 14px 40px rgba(0,0,0,.28);
+  }
+  body.day {
+    --bg:#fff4ea; --bg-2:#ffe9d8; --surface:rgba(255,255,255,.72);
+    --text:#351f2d; --muted:#90677d; --line:rgba(74,39,63,.12);
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; }
+  body {
+    font-family:"Cairo",system-ui,sans-serif; color:var(--text);
+    background:linear-gradient(160deg,var(--bg),var(--bg-2));
+    min-height:100dvh; overflow-x:hidden;
+  }
+  body::before {
+    content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(38% 30% at 18% 12%, rgba(255,179,71,.20), transparent 70%),
+      radial-gradient(34% 28% at 84% 20%, rgba(255,46,151,.18), transparent 70%),
+      radial-gradient(40% 34% at 60% 88%, rgba(139,92,246,.16), transparent 70%);
+    animation:aurora 26s ease-in-out infinite alternate;
+  }
+  @keyframes aurora {
+    from { transform:translate3d(-2%,-1%,0) rotate(-1deg); }
+    to   { transform:translate3d(2%,2%,0) rotate(1.5deg); }
+  }
+  [hidden]{display:none!important;}
+  ::-webkit-scrollbar { width:9px; height:9px; }
+  ::-webkit-scrollbar-track { background:rgba(255,255,255,.05); border-radius:99px; }
+  ::-webkit-scrollbar-thumb {
+    background:linear-gradient(180deg,var(--amber),var(--rose)); border-radius:99px;
+    border:2px solid transparent; background-clip:padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background:linear-gradient(180deg,var(--magenta),var(--violet)); background-clip:padding-box; }
+  * { scrollbar-width:thin; scrollbar-color:var(--rose) rgba(255,255,255,.06); }
+  button {
+    font:inherit; border:none; border-radius:16px; padding:11px 14px; cursor:pointer;
+    background:linear-gradient(135deg,var(--amber),var(--rose)); color:#29111d;
+    transition:transform .15s ease, filter .15s ease, box-shadow .15s ease;
+  }
+  button:hover { filter:brightness(1.07); transform:translateY(-1px); box-shadow:0 8px 22px rgba(255,94,126,.25); }
+  button:active { transform:scale(.97); }
+  button.secondary { background:var(--surface); color:var(--text); border:1px solid var(--line); box-shadow:none; }
+  button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline:2px solid var(--info); outline-offset:2px;
+  }
+  input,select {
+    width:100%; font:inherit; color:var(--text); background:var(--surface);
+    border:1px solid var(--line); border-radius:16px; padding:12px 14px; outline:none;
+  }
+  input::placeholder { color:var(--muted); }
+  .small { font-size:13px; color:var(--muted); line-height:1.7; }
+  .card {
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; backdrop-filter:blur(14px); box-shadow:var(--shadow);
+    animation:rise .45s ease both;
+  }
+  @keyframes rise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .grid { display:grid; gap:12px; }
+  #splash {
+    position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; color:#fff;
+    background:linear-gradient(180deg,#240d29,#4b1630 48%,#8f2c4e 78%,#ff8b4d);
+  }
+  .sun {
+    width:110px; height:110px; border-radius:50%;
+    background:radial-gradient(circle at 30% 28%,#ffe7ae,#ffb347 48%,#ff5e7e);
+    box-shadow:0 0 70px rgba(255,179,71,.55);
+    animation:sunrise 1.15s ease both;
+  }
+  @keyframes sunrise { from { transform:translateY(72px) scale(.72); opacity:.2; } to { transform:none; opacity:1; } }
+  .screen { min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:22px; }
+  .auth-card { width:min(100%,460px); text-align:center; display:grid; gap:14px; }
+  .logo {
+    width:88px; height:88px; margin:auto; display:grid; place-items:center; font-size:42px;
+    border-radius:32px; background:linear-gradient(135deg,rgba(255,179,71,.3),rgba(255,46,151,.3));
+    box-shadow:0 0 44px rgba(255,94,126,.35);
+  }
+  .error { color:var(--danger); min-height:20px; margin:0; }
+  .topbar {
+    position:sticky; top:0; z-index:30; padding:12px 16px; display:flex; align-items:center;
+    justify-content:space-between; gap:10px; color:#fff;
+    background:linear-gradient(135deg,rgba(255,179,71,.94),rgba(255,46,151,.9));
+    border-radius:0 0 26px 26px; box-shadow:0 10px 30px rgba(255,46,151,.25);
+  }
+  .topbar h1 { margin:0; font-size:19px; }
+  .status { font-size:12px; opacity:.94; margin-top:2px; display:flex; align-items:center; gap:6px; }
+  .me-chip { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:999px; background:rgba(255,255,255,.18); max-width:42vw; }
+  #muteBtn { background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.25); padding:8px 11px; border-radius:999px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); display:inline-block; flex:0 0 auto; }
+  .dot.on { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+  .main { width:min(100%,860px); margin:auto; padding:16px 16px 108px; display:grid; gap:14px; }
+  .tab { display:none; } .tab.active { display:grid; gap:14px; }
+  .section-title { margin:0; font-size:20px; }
+  .idbox {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:rgba(0,0,0,.14); border:1px solid var(--line); border-radius:18px;
+    padding:13px 14px; font-weight:800; font-size:12px; word-break:break-all;
+  }
+  .item {
+    display:flex; align-items:center; gap:12px; padding:13px; border-radius:20px;
+    background:var(--surface); border:1px solid var(--line); animation:rise .35s ease both;
+  }
+  .avatar {
+    position:relative; width:46px; height:46px; border-radius:50%; display:grid; place-items:center;
+    color:#fff; font-weight:900; flex:0 0 auto;
+    background:linear-gradient(135deg,var(--av-a,var(--amber)),var(--av-b,var(--rose)));
+  }
+  .avatar .dot { position:absolute; bottom:1px; inset-inline-start:1px; border:2px solid var(--bg); width:11px; height:11px; }
+  .item-meta { flex:1; min-width:0; } .item-meta strong { display:block; }
+  .item-meta small { color:var(--muted); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .badge {
+    min-width:22px; height:22px; padding:0 6px; border-radius:999px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--magenta),var(--rose)); color:#fff; font-size:12px; font-weight:800;
+    box-shadow:0 0 14px rgba(255,46,151,.5);
+  }
+  .empty { padding:22px; text-align:center; color:var(--muted); border:1.5px dashed var(--line); border-radius:22px; }
+  .bottomnav {
+    position:fixed; right:12px; left:12px; bottom:max(12px,env(safe-area-inset-bottom)); z-index:40;
+    display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:9px; border-radius:26px;
+    background:rgba(20,8,20,.78); border:1px solid rgba(255,255,255,.14);
+    backdrop-filter:blur(18px); color:#fff;
+  }
+  body.day .bottomnav { background:rgba(255,255,255,.86); color:var(--text); }
+  .nav-btn { position:relative; background:transparent; color:inherit; border-radius:18px; padding:8px 4px; font-size:11px; opacity:.75; box-shadow:none; }
+  .nav-btn:hover { transform:none; box-shadow:none; }
+  .nav-btn.active { background:linear-gradient(135deg,rgba(255,179,71,.3),rgba(255,46,151,.3)); opacity:1; }
+  .nav-btn span.ico { display:block; font-size:19px; margin-bottom:3px; }
+  .nav-btn .badge { position:absolute; top:2px; inset-inline-end:6px; min-width:18px; height:18px; font-size:10px; }
+  .chat-window {
+    display:flex; flex-direction:column; height:66vh; border:1px solid var(--line);
+    border-radius:22px; overflow:hidden; background:var(--surface); box-shadow:var(--shadow);
+  }
+  .chat-head { padding:10px 14px; background:rgba(0,0,0,.18); display:flex; gap:10px; align-items:center; }
+  .chat-head .who { flex:1; min-width:0; }
+  .chat-head strong { display:block; }
+  .chat-head .small { display:flex; align-items:center; gap:6px; }
+  #chatMessages { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .date-sep {
+    align-self:center; font-size:11px; color:var(--muted); background:rgba(0,0,0,.2);
+    padding:4px 12px; border-radius:999px; margin:6px 0;
+  }
+  .msg {
+    max-width:82%; padding:9px 13px; border-radius:16px; background:rgba(255,255,255,.12);
+    overflow-wrap:anywhere; animation:pop .22s ease both; border:1px solid rgba(255,255,255,.06);
+  }
+  @keyframes pop { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:none; } }
+  .msg.mine {
+    margin-inline-start:auto; color:#29111d; border:none;
+    background:linear-gradient(135deg,var(--amber),var(--rose));
+    box-shadow:0 6px 18px rgba(255,94,126,.28);
+  }
+  .msg time { display:flex; gap:6px; align-items:center; justify-content:flex-end; font-size:10px; opacity:.75; margin-top:4px; }
+  .tick { font-size:11px; letter-spacing:-2px; }
+  .tick.read { color:#0b6e3f; opacity:1; font-weight:900; }
+  .typing { display:inline-flex; gap:3px; align-items:center; }
+  .typing i { width:5px; height:5px; border-radius:50%; background:var(--info); animation:blink 1s infinite; }
+  .typing i:nth-child(2){animation-delay:.18s} .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink { 0%,100%{opacity:.25; transform:translateY(0)} 50%{opacity:1; transform:translateY(-3px)} }
+  #messageForm { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); }
+  #callOverlay { position:fixed; inset:0; z-index:90; background:#081018; color:#fff; overflow:hidden; }
+  #remoteVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #localVideo {
+    position:absolute; top:16px; left:16px; width:110px; height:170px; object-fit:cover;
+    border-radius:22px; border:2px solid rgba(255,255,255,.35); z-index:5;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  #localVideo.mirror { transform:scaleX(-1); }
+  .call-top { position:absolute; top:16px; right:16px; z-index:6; text-align:right; max-width:calc(100vw - 160px); }
+  .call-top h2 { margin:0; font-size:22px; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+  .call-controls {
+    position:absolute; bottom:max(18px,env(safe-area-inset-bottom)); right:0; left:0;
+    display:flex; justify-content:center; gap:9px; flex-wrap:wrap; padding:0 14px; z-index:8;
+  }
+  .call-controls button,.call-controls select {
+    background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.14);
+    border-radius:18px; padding:12px 13px; backdrop-filter:blur(10px); box-shadow:none;
+  }
+  .call-controls button.off { background:rgba(255,59,92,.88); }
+  #endBtn { background:rgba(255,59,92,.94); color:#fff; padding-inline:22px; }
+  .modal {
+    position:fixed; inset:0; z-index:95; display:flex; align-items:center; justify-content:center;
+    padding:18px; background:rgba(0,0,0,.55); backdrop-filter:blur(8px);
+  }
+  .modal .card { width:min(100%,480px); display:grid; gap:13px; }
+  #selfVideo { width:100%; aspect-ratio:3/4; border-radius:24px; background:#101016; object-fit:cover; }
+  #toast {
+    position:fixed; right:16px; left:16px; bottom:96px; z-index:120; display:flex;
+    justify-content:space-between; gap:12px; padding:13px 15px; border-radius:20px;
+    background:rgba(17,8,18,.94); color:#fff; border:1px solid rgba(255,255,255,.14);
+    animation:rise .3s ease both;
+  }
+  .setting-line { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .setting-line:last-of-type { border-bottom:none; }
+  .setting-line input[type="checkbox"] { width:22px; height:22px; accent-color:var(--magenta); }
+  @media (prefers-reduced-motion:reduce) {
+    *,*::before,*::after { animation:none!important; transition:none!important; }
+  }
+</style>
+</head>
+<body>
+<style>
+    .oauth-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+      background:#fff; color:#1f1f1f; border:1px solid #dadce0; font-weight:700; }
+    .oauth-btn.apple { background:#000; color:#fff; border-color:#000; }
+    .oauth-btn:disabled { opacity:.55; }
+    .divider { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+    .divider::before,.divider::after { content:""; flex:1; height:1px; background:var(--line); }
+    .search-hit { display:flex; align-items:center; gap:10px; padding:10px; border-radius:16px;
+      background:rgba(0,0,0,.14); border:1px solid var(--line); }
+    .search-hit .item-meta { flex:1; min-width:0; }
+  </style>
+
+  <div id="splash">
+    <div class="sun"></div>
+    <h1>TeenCall</h1>
+    <p>مراسلة ومكالمات الطلاب 🌅</p>
+  </div>
+
+  <section id="auth" class="screen" hidden>
+    <div class="card auth-card">
+      <div class="logo">🌅</div>
+      <h1 style="margin:0;">TeenCall</h1>
+      <p class="small" style="margin:0;">حساب حقيقي وآمن — بريدك أو حساب Google</p>
+      <input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+      <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
+      <input id="authName" type="text" placeholder="اسمك الظاهر (مثال: Ali)" hidden>
+      <button id="authSubmit">دخول 🔐</button>
+      <button id="authToggle" class="secondary">ليس لدي حساب — إنشاء حساب جديد</button>
+      <div class="divider">أو تابع بحسابك</div>
+      <button id="googleBtn" class="oauth-btn">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        الدخول عبر Google
+      </button>
+      <button id="appleBtn" class="oauth-btn apple" disabled> الدخول عبر Apple</button>
+      <p class="small" style="margin:0;">زر Apple معطّل حالياً: يتطلب حساب مطور Apple مدفوعاً وServices ID. سيُفعّل فور تجهيزها.</p>
+      <p id="authError" class="error"></p>
+    </div>
+  </section>
+
+  <main id="app" hidden>
+    <header class="topbar">
+      <div>
+        <h1>TeenCall 🌅</h1>
+        <div class="status"><span id="statusDot" class="dot"></span><span id="peerStatus">جارٍ الاتصال…</span></div>
+      </div>
+      <div class="row" style="gap:8px;">
+        <button id="muteBtn" title="كتم/تشغيل كل الأصوات" aria-pressed="false">🔊</button>
+        <div class="me-chip"><strong id="topName"></strong></div>
+      </div>
+    </header>
+
+    <div class="main">
+      <section id="tab-home" class="tab active">
+        <div class="card grid">
+          <h2 class="section-title">معرفك (UID)</h2>
+          <div class="idbox"><span id="myUid">…</span><span>🌅</span></div>
+          <div class="row">
+            <button id="copyUidBtn">نسخ المعرف</button>
+            <button id="shareUidBtn" class="secondary">مشاركة الدعوة</button>
+          </div>
+          <p class="small">أرسل معرفك لصديقك ليضيفك، أو ابحث عنه بالاسم أدناه.</p>
+        </div>
+        <div class="card grid">
+          <h2 class="section-title">بحث عالمي عن المستخدمين 🌍</h2>
+          <input id="globalSearch" placeholder="اكتب اسم المستخدم بالضبط…" autocomplete="off">
+          <div id="searchResults" class="grid"></div>
+        </div>
+        <div class="card grid">
+          <h2 class="section-title">إضافة صديق بالمعرف</h2>
+          <input id="friendUidInput" placeholder="الصق معرف صديقك (UID)" autocomplete="off">
+          <button id="addFriendBtn">إضافة صديق ➕</button>
+        </div>
+        <div class="card grid">
+          <h2 class="section-title">أدوات</h2>
+          <button id="selfCheckBtn" class="secondary">🪞 فحص الجهاز قبل المكالمة</button>
+        </div>
+      </section>
+
+      <section id="tab-friends" class="tab">
+        <div class="card grid">
+          <h2 class="section-title">الأصدقاء</h2>
+          <input id="friendSearch" placeholder="ابحث في أصدقائك…" autocomplete="off">
+          <div id="friendsList" class="grid"></div>
+          <div id="friendsEmpty" class="empty">لا يوجد أصدقاء بعد. ابحث بالاسم أو أضف بمعرف من الرئيسية.</div>
+        </div>
+      </section>
+
+      <section id="tab-chat" class="tab">
+        <div id="chatListView" class="card grid">
+          <h2 class="section-title">الدردشة 💬</h2>
+          <div id="chatList" class="grid"></div>
+          <div id="chatEmpty" class="empty">لا توجد محادثات بعد. افتح محادثة من الأصدقاء بزر 💬.</div>
+        </div>
+        <div id="chatWindowView" class="chat-window" hidden>
+          <div class="chat-head">
+            <button id="chatBackBtn" class="secondary">⬅</button>
+            <div class="who">
+              <strong id="chatTitle"></strong>
+              <div class="small"><span id="chatPresenceDot" class="dot"></span><span id="chatPresence">…</span><span id="chatTyping" class="typing" hidden><i></i><i></i><i></i></span></div>
+            </div>
+          </div>
+          <div id="chatMessages"></div>
+          <form id="messageForm">
+            <input id="messageText" placeholder="اكتب رسالة…" maxlength="4000" autocomplete="off">
+            <button type="submit">إرسال</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-calls" class="tab">
+        <div class="card grid">
+          <div class="row" style="justify-content:space-between;">
+            <h2 class="section-title">سجل المكالمات</h2>
+            <button id="clearHistoryBtn" class="secondary">مسح السجل</button>
+          </div>
+          <div id="historyList" class="grid"></div>
+          <div id="callsEmpty" class="empty">لا توجد مكالمات بعد.</div>
+          <p class="small">السجل محفوظ على جهازك فقط.</p>
+        </div>
+      </section>
+
+      <section id="tab-profile" class="tab">
+        <div class="card grid">
+          <h2 class="section-title">ملفي</h2>
+          <strong id="profileName"></strong>
+          <div class="idbox"><span id="profileUid"></span><span>🆔</span></div>
+          <button id="linkGoogleBtn" class="oauth-btn">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            ربط حساب Google بهذا الحساب
+          </button>
+          <div class="card" style="box-shadow:none;">
+            <div class="setting-line"><label for="themeToggle">الوضع النهاري ☀️</label><input id="themeToggle" type="checkbox"></div>
+            <div class="setting-line"><label for="soundToggle">أصوات التطبيق</label><input id="soundToggle" type="checkbox"></div>
+            <div class="setting-line"><label for="mirrorToggle">مرآة الفيديو المحلي</label><input id="mirrorToggle" type="checkbox"></div>
+            <div class="setting-line"><label for="qualitySelect">جودة الفيديو</label>
+              <select id="qualitySelect" style="width:130px;"><option value="240">240p</option><option value="480">480p</option><option value="720" selected>720p</option></select>
+            </div>
+            <div class="setting-line"><label for="ringtoneSelect">نغمة الرنين</label>
+              <select id="ringtoneSelect" style="width:130px;"><option value="classic" selected>كلاسيك</option><option value="bells">أجراس</option><option value="pulse">نبض</option></select>
+            </div>
+          </div>
+          <button id="logoutBtn" class="secondary">تسجيل الخروج من هذا الجهاز</button>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottomnav">
+      <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span>الرئيسية</button>
+      <button class="nav-btn" data-tab="friends"><span class="ico">👥</span>الأصدقاء</button>
+      <button class="nav-btn" data-tab="chat"><span class="ico">💬</span>الدردشة<span id="chatBadge" class="badge" hidden>0</span></button>
+      <button class="nav-btn" data-tab="calls"><span class="ico">📞</span>المكالمات</button>
+      <button class="nav-btn" data-tab="profile"><span class="ico">🌙</span>ملفي</button>
+    </nav>
+  </main>
+
+  <div id="callOverlay" hidden>
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" class="mirror" muted autoplay playsinline></video>
+    <div class="call-top">
+      <h2 id="callName"></h2>
+      <div id="callTimer" class="status">00:00</div>
+      <div id="callStatus" class="status">جارٍ الاتصال…</div>
+    </div>
+    <div class="call-controls">
+      <select id="filterSelect" style="width:120px;">
+        <option value="none">بدون فلتر</option>
+        <option value="sunset">غروب دافئ</option>
+        <option value="night">ليلي</option>
+        <option value="vivid">حيوي</option>
+      </select>
+      <button id="flipBtn">🔄</button>
+      <button id="micBtn">🎙️</button>
+      <button id="camBtn">🎥</button>
+      <button id="endBtn">📵</button>
+    </div>
+  </div>
+
+  <div id="incomingModal" class="modal" hidden>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:52px;">📲</div>
+      <h2 id="incomingName" style="margin:0;"></h2>
+      <p id="incomingType" class="small" style="margin:6px 0 0;"></p>
+      <div class="row" style="justify-content:center;">
+        <button id="acceptBtn">رد ✅</button>
+        <button id="rejectBtn" class="secondary">رفض ❌</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="selfCheckModal" class="modal" hidden>
+    <div class="card">
+      <h2 class="section-title">🪞 فحص الجهاز</h2>
+      <video id="selfVideo" muted autoplay playsinline></video>
+      <div class="row">
+        <button id="selfStartBtn">تشغيل</button>
+        <button id="selfFlipBtn" class="secondary">قلب الكاميرا</button>
+        <button id="selfStopBtn" class="secondary">إيقاف</button>
+        <button id="selfCloseBtn" class="secondary">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden>
+    <span id="toastText"></span>
+    <button id="toastAction" class="secondary" hidden></button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+             onAuthStateChanged, signOut, GoogleAuthProvider, OAuthProvider,
+             signInWithPopup, linkWithPopup, signInWithRedirect, linkWithRedirect,
+             getRedirectResult } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove,
+             collection, addDoc, query, where, orderBy, limit, onSnapshot,
+             serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+    // ⚠️ استبدل القيم الست بكود firebaseConfig الخاص بك المحفوظ من لوحة التحكم
+    const firebaseConfig = {
+      apiKey: "PUT_YOUR_API_KEY",
+      authDomain: "PUT_YOUR_PROJECT.firebaseapp.com",
+      projectId: "PUT_YOUR_PROJECT_ID",
+      storageBucket: "PUT_YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "PUT_YOUR_SENDER_ID",
+      appId: "PUT_YOUR_APP_ID"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const auth = getAuth(fbApp);
+    const db = getFirestore(fbApp);
+    const googleProvider = new GoogleAuthProvider();
+    const appleProvider = new OAuthProvider("apple.com");
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+    let toastTimer = null;
+    function toast(msg, actionText = "", action = null) {
+      $("#toastText").textContent = msg;
+      const btn = $("#toastAction");
+      if (actionText && typeof action === "function") {
+        btn.hidden = false; btn.textContent = actionText;
+        btn.onclick = () => { action(); hideToast(); };
+      } else { btn.hidden = true; btn.onclick = null; }
+      $("#toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4200);
+    }
+    function hideToast() { $("#toast").hidden = true; }
+
+    function load(key, fallback) {
+      try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
+      catch { return fallback; }
+    }
+    function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+
+    let settings = Object.assign(
+      { theme:"sunset", sound:true, quality:"720", ringtone:"classic", mirror:true },
+      load("tc_settings", {})
+    );
+    function saveSettings() { save("tc_settings", settings); }
+    function applySettings() {
+      document.body.classList.toggle("day", settings.theme === "day");
+      $("#themeToggle").checked = settings.theme === "day";
+      $("#soundToggle").checked = settings.sound;
+      $("#mirrorToggle").checked = settings.mirror;
+      $("#qualitySelect").value = settings.quality;
+      $("#ringtoneSelect").value = settings.ringtone;
+      const m = $("#muteBtn");
+      m.textContent = settings.sound ? "🔊" : "🔇";
+      m.setAttribute("aria-pressed", String(!settings.sound));
+      m.title = settings.sound ? "كتم كل الأصوات" : "تشغيل كل الأصوات";
+    }
+    $("#muteBtn").onclick = () => {
+      settings.sound = !settings.sound;
+      saveSettings(); applySettings();
+      if (!settings.sound) stopRing();
+      toast(settings.sound ? "الأصوات مفعّلة 🔊" : "تم كتم كل الأصوات 🔇");
+    };
+
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    }
+    function beep(freq, dur, type = "sine", gain = 0.06) {
+      if (!audioCtx || !settings.sound) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = gain;
+      o.connect(g); g.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+      o.start(now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.stop(now + dur + 0.02);
+    }
+    function ringOnce() {
+      const r = settings.ringtone;
+      if (r === "bells") {
+        beep(1318, .12, "triangle", .07);
+        setTimeout(() => beep(1568, .12, "triangle", .06), 150);
+        setTimeout(() => beep(1976, .18, "triangle", .05), 300);
+      } else if (r === "pulse") {
+        beep(220, .08, "square", .05);
+        setTimeout(() => beep(330, .08, "square", .05), 130);
+      } else {
+        beep(784, .16, "sine", .07);
+        setTimeout(() => beep(659, .16, "sine", .06), 200);
+      }
+    }
+    let ringInterval = null;
+    function playRing() {
+      if (!settings.sound) return;
+      stopRing(); ensureAudio(); ringOnce();
+      ringInterval = setInterval(ringOnce, 1300);
+    }
+    function stopRing() { clearInterval(ringInterval); ringInterval = null; }
+    function popSound() { ensureAudio(); beep(1180, .07, "sine", .045); setTimeout(() => beep(1560, .06, "sine", .035), 70); }
+    // ===== نهاية الجزء 2 — الجزء 3 يُكمل من هنا =====
+    // ===== الجزء 3: Google والربط + الحضور + الأصدقاء + البحث + الدردشة =====
+    let me = null, registerMode = false, friendsUids = [], myReads = {};
+    let currentChatId = null, currentChatOther = null, openMsgs = [];
+    let stopOwn = null, stopChatList = null, stopMessages = null, hbInt = null, typingInt = null;
+    let lastTypingSent = 0, searchTimer = null;
+    const profileCache = new Map();
+    const friendStops = new Map();
+    const chatMeta = new Map();
+    const lastMsgStops = new Map();
+    const BASE_TITLE = "TeenCall — مراسلة ومكالمات الطلاب";
+
+    function arAuthError(code) {
+      const map = {
+        "auth/invalid-email": "البريد الإلكتروني غير صالح.",
+        "auth/user-not-found": "لا يوجد حساب بهذا البريد.",
+        "auth/wrong-password": "كلمة المرور خاطئة.",
+        "auth/invalid-credential": "البريد أو كلمة المرور خاطئة.",
+        "auth/email-already-in-use": "هذا البريد مسجل مسبقاً — سجل الدخول.",
+        "auth/weak-password": "كلمة المرور ضعيفة (6 أحرف على الأقل).",
+        "auth/too-many-requests": "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.",
+        "auth/network-request-failed": "تحقق من اتصال الإنترنت.",
+        "auth/popup-closed-by-user": "أُغلقت نافذة Google قبل الإكمال.",
+        "auth/unauthorized-domain": "نطاق الموقع غير مصرح به في Firebase.",
+        "auth/account-exists-with-different-credential": "يوجد حساب بنفس البريد بطريقة أخرى؛ سجل دخول بها ثم اربط Google من ملفك."
+      };
+      return map[code] || ("خطأ: " + code);
+    }
+
+    $("#authToggle").onclick = () => {
+      registerMode = !registerMode;
+      $("#authName").hidden = !registerMode;
+      $("#authSubmit").textContent = registerMode ? "إنشاء الحساب 🌱" : "دخول 🔐";
+      $("#authToggle").textContent = registerMode ? "لدي حساب بالفعل — دخول" : "ليس لدي حساب — إنشاء حساب جديد";
+      $("#authError").textContent = "";
+    };
+
+    $("#authSubmit").onclick = async () => {
+      const email = $("#authEmail").value.trim(), password = $("#authPassword").value;
+      $("#authError").textContent = "";
+      if (!email || !password) { $("#authError").textContent = "أدخل البريد وكلمة المرور."; return; }
+      $("#authSubmit").disabled = true;
+      try {
+        if (registerMode) {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const displayName = ($("#authName").value.trim() || email.split("@")[0]).slice(0, 30);
+          await setDoc(doc(db, "users", cred.user.uid), {
+            displayName, friends: [], online: true, lastSeen: serverTimestamp(),
+            typingTo: "", typingAt: 0, reads: {}
+          });
+        } else await signInWithEmailAndPassword(auth, email, password);
+      } catch (e) { $("#authError").textContent = arAuthError(e.code); }
+      finally { $("#authSubmit").disabled = false; }
+    };
+
+    $("#googleBtn").onclick = async () => {
+      ensureAudio();
+      $("#authError").textContent = "";
+      try { await signInWithPopup(auth, googleProvider); }
+      catch (e) {
+        if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
+          await signInWithRedirect(auth, googleProvider);
+        } else $("#authError").textContent = arAuthError(e.code);
+      }
+    };
+
+    $("#linkGoogleBtn").onclick = async () => {
+      const u = auth.currentUser;
+      if (!u) return;
+      if (u.providerData.some((p) => p.providerId === "google.com")) { toast("Google مرتبط بالفعل ✔"); return; }
+      try {
+        await linkWithPopup(u, googleProvider);
+        toast("تم ربط حساب Google بهذا الحساب ✔");
+        renderMe();
+      } catch (e) {
+        if (e.code === "auth/credential-already-in-use") toast("حساب Google هذا مرتبط بحساب آخر مسبقاً.");
+        else if (e.code === "auth/provider-already-linked") toast("Google مرتبط بالفعل ✔");
+        else if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) await linkWithRedirect(u, googleProvider);
+        else toast(arAuthError(e.code));
+      }
+    };
+
+    $("#logoutBtn").onclick = async () => { if (confirm("تسجيل الخروج من هذا الجهاز؟")) await signOut(auth); };
+
+    function stopAllListeners() {
+      if (me) updateDoc(doc(db, "users", me.uid), { online: false, lastSeen: serverTimestamp() }).catch(() => {});
+      clearInterval(hbInt); hbInt = null;
+      clearInterval(typingInt); typingInt = null;
+      stopOwn?.(); stopOwn = null;
+      stopChatList?.(); stopChatList = null;
+      stopMessages?.(); stopMessages = null;
+      friendStops.forEach((s) => s()); friendStops.clear();
+      lastMsgStops.forEach((s) => s()); lastMsgStops.clear();
+      chatMeta.clear();
+      currentChatId = null; currentChatOther = null; openMsgs = [];
+      stopPeer();
+      $("#chatWindowView").hidden = true; $("#chatListView").hidden = false;
+      updateBadges();
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      stopAllListeners();
+      if (!user) { me = null; $("#app").hidden = true; $("#auth").hidden = false; return; }
+      me = { uid: user.uid, displayName: "" };
+      const ref = doc(db, "users", user.uid);
+      let snap = await getDoc(ref);
+      if (!snap.exists()) {
+        const displayName = (user.displayName || (user.email || "user").split("@")[0]).slice(0, 30);
+        await setDoc(ref, { displayName, friends: [], online: true, lastSeen: serverTimestamp(), typingTo: "", typingAt: 0, reads: {} });
+        snap = await getDoc(ref);
+      }
+      const d = snap.data() || {};
+      me.displayName = d.displayName || "مستخدم";
+      friendsUids = Array.isArray(d.friends) ? d.friends : [];
+      myReads = d.reads || {};
+      profileCache.set(me.uid, { name: me.displayName, online: true, lastSeen: Date.now(), typingTo: "", typingAt: 0, reads: myReads });
+      $("#auth").hidden = true; $("#app").hidden = false;
+      renderMe(); renderFriends(); applySettings(); initPeer(); startChatList();
+      friendsUids.forEach(listenFriend);
+      stopOwn = onSnapshot(ref, (s) => {
+        const dd = s.data() || {};
+        friendsUids = Array.isArray(dd.friends) ? dd.friends : [];
+        myReads = dd.reads || {};
+        friendsUids.forEach(listenFriend);
+        renderFriends();
+      });
+      clearInterval(hbInt);
+      hbInt = setInterval(() => {
+        if (me && !document.hidden) updateDoc(ref, { online: true, lastSeen: serverTimestamp() }).catch(() => {});
+      }, 25000);
+      updateDoc(ref, { online: true, lastSeen: serverTimestamp() }).catch(() => {});
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!me) return;
+      updateDoc(doc(db, "users", me.uid), { online: !document.hidden, lastSeen: serverTimestamp() }).catch(() => {});
+    });
+    window.addEventListener("pagehide", () => {
+      if (me) updateDoc(doc(db, "users", me.uid), { online: false, lastSeen: serverTimestamp() }).catch(() => {});
+    });
+
+    function renderMe() {
+      $("#topName").textContent = me.displayName;
+      $("#myUid").textContent = me.uid;
+      $("#profileName").textContent = me.displayName;
+      $("#profileUid").textContent = me.uid;
+      const linked = auth.currentUser && auth.currentUser.providerData.some((p) => p.providerId === "google.com");
+      const b = $("#linkGoogleBtn");
+      b.disabled = !!linked;
+      b.lastChild.textContent = linked ? " Google مرتبط بهذا الحساب ✔" : " ربط حساب Google بهذا الحساب";
+    }
+
+    async function nameOf(uid) {
+      if (profileCache.has(uid)) return profileCache.get(uid).name;
+      try {
+        const s = await getDoc(doc(db, "users", uid));
+        const n = s.exists() ? (s.data().displayName || "مستخدم") : "مستخدم محذوف";
+        profileCache.set(uid, { name: n, online: false, lastSeen: 0, typingTo: "", typingAt: 0, reads: {} });
+        return n;
+      } catch { return "مستخدم"; }
+    }
+
+    function listenFriend(uid) {
+      if (friendStops.has(uid) || uid === me.uid) return;
+      friendStops.set(uid, onSnapshot(doc(db, "users", uid), (s) => {
+        const d = s.data() || {};
+        const prev = profileCache.get(uid) || {};
+        profileCache.set(uid, {
+          name: d.displayName || prev.name || "مستخدم",
+          online: !!d.online, lastSeen: d.lastSeen?.toMillis ? d.lastSeen.toMillis() : (prev.lastSeen || 0),
+          typingTo: d.typingTo || "", typingAt: d.typingAt || 0, reads: d.reads || {}
+        });
+        renderFriends();
+        if (currentChatOther === uid) { updateChatHead(); renderMessages(openMsgs); }
+      }, () => {}));
+    }
+
+    async function renderFriends() {
+      if (!me) return;
+      await Promise.all(friendsUids.map(nameOf));
+      const q = ($("#friendSearch").value || "").trim().toLowerCase();
+      const rows = friendsUids.map((uid) => ({ uid, c: profileCache.get(uid) || { name: "…" } }))
+        .filter((r) => r.c.name.toLowerCase().includes(q));
+      $("#friendsEmpty").hidden = rows.length > 0;
+      $("#friendsList").innerHTML = rows.map((r) => `
+        <div class="item">
+          <div class="avatar">${esc(r.c.name[0] ? r.c.name[0].toUpperCase() : "؟")}<span class="dot ${r.c.online ? "on" : ""}"></span></div>
+          <div class="item-meta"><strong>${esc(r.c.name)}</strong><small>${r.c.online ? "متصل الآن" : "آخر ظهور " + timeAgo(r.c.lastSeen || 0)}</small></div>
+          <div class="item-actions">
+            <button data-act="chat" data-uid="${esc(r.uid)}">💬</button>
+            <button data-act="audio" data-uid="${esc(r.uid)}">🎙</button>
+            <button data-act="video" data-uid="${esc(r.uid)}">🎥</button>
+            <button data-act="remove" data-uid="${esc(r.uid)}">🗑</button>
+          </div>
+        </div>`).join("");
+    }
+    $("#friendSearch").oninput = () => renderFriends();
+
+    $("#friendsList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn || !me) return;
+      const uid = btn.dataset.uid, act = btn.dataset.act;
+      if (act === "remove") { await updateDoc(doc(db, "users", me.uid), { friends: arrayRemove(uid) }); toast("تم حذف الصديق."); }
+      else if (act === "chat") { const id = await ensureChat(uid); openChat(id, uid); switchTab("chat"); }
+      else startCall(uid, act);
+    });
+
+    async function addFriend(uid) {
+      if (!uid || uid === me.uid) { toast("معرف غير صالح."); return; }
+      if (friendsUids.includes(uid)) { toast("هذا الصديق موجود مسبقاً."); return; }
+      try {
+        const s = await getDoc(doc(db, "users", uid));
+        if (!s.exists()) { toast("لا يوجد مستخدم بهذا المعرف."); return; }
+        await updateDoc(doc(db, "users", me.uid), { friends: arrayUnion(uid) });
+        await nameOf(uid); listenFriend(uid);
+        $("#friendUidInput").value = "";
+        toast("تمت إضافة الصديق ✅");
+        renderFriends(); runSearch();
+      } catch { toast("تعذرت الإضافة، تحقق من الاتصال."); }
+    }
+    $("#addFriendBtn").onclick = () => addFriend($("#friendUidInput").value.trim());
+
+    function runSearch() {
+      const q = ($("#globalSearch").value || "").trim();
+      const box = $("#searchResults");
+      if (q.length < 2) { box.innerHTML = ""; return; }
+      query(collection(db, "users"), where("displayName", ">=", q), where("displayName", "<=", q + "\uf8ff"), limit(8));
+      getDocs(query(collection(db, "users"), where("displayName", ">=", q), where("displayName", "<=", q + "\uf8ff"), limit(8)))
+        .then((snap) => {
+          const hits = snap.docs.map((d) => ({ uid: d.id, name: d.data().displayName || "مستخدم" }))
+            .filter((h) => h.uid !== me.uid);
+          box.innerHTML = hits.length ? hits.map((h) => `
+            <div class="search-hit">
+              <div class="avatar">${esc(h.name[0] ? h.name[0].toUpperCase() : "؟")}</div>
+              <div class="item-meta"><strong>${esc(h.name)}</strong><small>${esc(h.uid)}</small></div>
+              ${friendsUids.includes(h.uid)
+                ? `<button class="secondary" disabled>مضاف ✔</button>`
+                : `<button data-add="${esc(h.uid)}">إضافة ➕</button>`}
+            </div>`).join("")
+            : `<div class="empty">لا نتائج بهذا الاسم. جرّب الاسم الظاهر بالضبط.</div>`;
+        }).catch(() => { box.innerHTML = `<div class="empty">تعذر البحث الآن.</div>`; });
+    }
+    $("#globalSearch").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 350); };
+    $("#searchResults").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-add]");
+      if (b) addFriend(b.dataset.add);
+    });
+
+    $("#copyUidBtn").onclick = async () => { try { await navigator.clipboard.writeText(me.uid); toast("تم نسخ المعرف."); } catch { toast("تعذر النسخ."); } };
+    $("#shareUidBtn").onclick = async () => {
+      const text = `انضم إلي في TeenCall 🌅\nاسمي: ${me.displayName}\nمعرفي: ${me.uid}\nالرابط: ${location.href}`;
+      if (navigator.share) { try { await navigator.share({ title: "TeenCall", text }); } catch {} }
+      else { try { await navigator.clipboard.writeText(text); toast("تم نسخ الدعوة."); } catch { toast("تعذرت المشاركة."); } }
+    };
+
+    function pairChatId(a, b) { return [a, b].sort().join("_"); }
+    async function ensureChat(otherUid) {
+      const id = pairChatId(me.uid, otherUid);
+      const ref = doc(db, "chats", id);
+      const s = await getDoc(ref);
+      if (!s.exists()) await setDoc(ref, { members: [me.uid, otherUid].sort(), createdAt: serverTimestamp() });
+      return id;
+    }
+
+    function updateBadges() {
+      let total = 0;
+      chatMeta.forEach((m) => { total += m.unread || 0; });
+      const b = $("#chatBadge");
+      b.hidden = total === 0; b.textContent = total;
+      document.title = total ? `(${total}) ${BASE_TITLE}` : BASE_TITLE;
+    }
+
+    function renderChatList() {
+      const items = Array.from(chatMeta.entries()).sort((a, b) => (b[1].lastAt || 0) - (a[1].lastAt || 0));
+      $("#chatEmpty").hidden = items.length > 0;
+      $("#chatList").innerHTML = items.map(([id, m]) => {
+        const c = profileCache.get(m.other) || { name: "…", online: false };
+        return `
+        <div class="item">
+          <div class="avatar">${esc(c.name[0] ? c.name[0].toUpperCase() : "؟")}<span class="dot ${c.online ? "on" : ""}"></span></div>
+          <div class="item-meta"><strong>${esc(c.name)}</strong><small>${esc(m.lastText || "ابدأ المحادثة")}</small></div>
+          ${m.unread ? `<span class="badge">${m.unread}</span>` : ""}
+          <div class="item-actions"><button data-chat="${esc(id)}" data-other="${esc(m.other)}">فتح 💬</button></div>
+        </div>`;
+      }).join("");
+      updateBadges();
+    }
+
+    function watchLast(chatId) {
+      if (lastMsgStops.has(chatId)) return;
+      lastMsgStops.set(chatId, onSnapshot(
+        query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "desc"), limit(1)),
+        (snap) => {
+          const m = chatMeta.get(chatId); if (!m) return;
+          const d = snap.docs[0];
+          if (!d) { renderChatList(); return; }
+          const data = d.data();
+          const at = data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now();
+          const isNew = m.lastId && m.lastId !== d.id;
+          m.lastId = d.id; m.lastText = data.text; m.lastAt = at; m.lastSender = data.senderId;
+          if (isNew && data.senderId !== me.uid) {
+            if (currentChatId === chatId) m.unread = 0;
+            else { m.unread = (m.unread || 0) + 1; popSound(); }
+          }
+          renderChatList();
+        }, () => {}));
+    }
+
+    function startChatList() {
+      stopChatList?.();
+      stopChatList = onSnapshot(query(collection(db, "chats"), where("members", "array-contains", me.uid)), async (snap) => {
+        const seen = new Set();
+        for (const d of snap.docs) {
+          const other = (d.data().members || []).find((u) => u !== me.uid);
+          if (!other) continue;
+          seen.add(d.id);
+          if (!chatMeta.has(d.id)) chatMeta.set(d.id, { other, unread: 0, lastId: null, lastText: "", lastAt: 0, lastSender: "" });
+          await nameOf(other); listenFriend(other); watchLast(d.id);
+        }
+        for (const id of Array.from(chatMeta.keys())) if (!seen.has(id)) {
+          chatMeta.delete(id); lastMsgStops.get(id)?.(); lastMsgStops.delete(id);
+        }
+        renderChatList();
+      }, () => {});
+    }
+    $("#chatList").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-chat]");
+      if (b) openChat(b.dataset.chat, b.dataset.other);
+    });
+
+    function updateChatHead() {
+      const c = profileCache.get(currentChatOther) || {};
+      const typing = c.typingTo === currentChatId && Date.now() - (c.typingAt || 0) < 4000;
+      $("#chatPresenceDot").className = "dot " + (c.online ? "on" : "");
+      $("#chatTyping").hidden = !typing;
+      $("#chatPresence").textContent = typing ? "يكتب الآن" : (c.online ? "متصل الآن" : "آخر ظهور " + timeAgo(c.lastSeen || 0));
+    }
+
+    function renderMessages(arr) {
+      const root = $("#chatMessages");
+      root.innerHTML = "";
+      const other = profileCache.get(currentChatOther) || {};
+      const otherRead = (other.reads || {})[currentChatId] || 0;
+      let lastDay = "";
+      arr.forEach((m) => {
+        const at = m.createdAt?.toMillis ? m.createdAt.toMillis() : Date.now();
+        const day = new Date(at).toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" });
+        if (day !== lastDay) {
+          lastDay = day;
+          const sep = document.createElement("div");
+          sep.className = "date-sep"; sep.textContent = day;
+          root.appendChild(sep);
+        }
+        const el = document.createElement("div");
+        el.className = "msg" + (m.senderId === me.uid ? " mine" : "");
+        el.textContent = m.text;
+        const t = document.createElement("time");
+        t.textContent = new Date(at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" });
+        if (m.senderId === me.uid) {
+          const tick = document.createElement("span");
+          const read = otherRead >= at;
+          const delivered = read || other.online || (other.lastSeen || 0) >= at;
+          tick.className = "tick" + (read ? " read" : "");
+          tick.textContent = read || delivered ? "✓✓" : "✓";
+          tick.title = read ? "مقروءة" : delivered ? "وصلت" : "أُرسلت";
+          t.appendChild(tick);
+        }
+        el.appendChild(t);
+        root.appendChild(el);
+      });
+      root.scrollTop = root.scrollHeight;
+    }
+
+    function markRead(chatId) {
+      myReads[chatId] = Date.now();
+      updateDoc(doc(db, "users", me.uid), { ["reads." + chatId]: myReads[chatId] }).catch(() => {});
+      const m = chatMeta.get(chatId); if (m) m.unread = 0;
+      updateBadges(); renderChatList();
+    }
+
+    async function openChat(chatId, otherUid) {
+      currentChatId = chatId; currentChatOther = otherUid;
+      $("#chatListView").hidden = true; $("#chatWindowView").hidden = false;
+      $("#chatTitle").textContent = await nameOf(otherUid);
+      listenFriend(otherUid); updateChatHead();
+      clearInterval(typingInt);
+      typingInt = setInterval(updateChatHead, 2000);
+      stopMessages?.();
+      openMsgs = [];
+      $("#chatMessages").innerHTML = "";
+      stopMessages = onSnapshot(query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc")), (snap) => {
+        openMsgs = snap.docs.map((d) => d.data());
+        renderMessages(openMsgs);
+        const last = openMsgs[openMsgs.length - 1];
+        if (last && last.senderId !== me.uid) {
+          const at = last.createdAt?.toMillis ? last.createdAt.toMillis() : Date.now();
+          if ((myReads[chatId] || 0) < at) { markRead(chatId); popSound(); }
+        }
+      }, () => {});
+      markRead(chatId);
+    }
+
+    $("#chatBackBtn").onclick = () => {
+      stopMessages?.(); stopMessages = null;
+      clearInterval(typingInt); typingInt = null;
+      if (me && currentChatId) updateDoc(doc(db, "users", me.uid), { typingTo: "", typingAt: 0 }).catch(() => {});
+      currentChatId = null; currentChatOther = null;
+      // ===== الجزء 4: المكالمات + السجل + الإعدادات + الإغلاق =====
+    import { getDocs } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+    const PEER_PREFIX = "teencall-v2-";
+    const FILTERS = {
+      none: "none",
+      sunset: "sepia(.32) saturate(1.3) hue-rotate(-12deg)",
+      night: "grayscale(1) contrast(1.15)",
+      vivid: "saturate(1.6) contrast(1.12)"
+    };
+    const STATUS_TEXT = {
+      completed: "مكتملة", no_answer: "لم يرد", canceled: "ملغاة",
+      missed: "فائتة", rejected: "مرفوضة", failed: "فشل", unavailable: "غير متاح"
+    };
+
+    let peer = null, activeCall = null, localStream = null, remoteStream = null;
+    let callActive = false, callAnswered = false, callDirection = "out", callKind = "audio";
+    let callOtherUid = null, connectedAt = 0;
+    let pendingCall = null, incomingUid = "", incomingKind = "audio";
+    let timerInt = null, callTimeout = null, incomingTimeout = null;
+    let facing = "user", micOn = true, camOn = true;
+    let selfStream = null, selfFacing = "user";
+    let history = load("tc_history", []);
+
+    function fmtClock(s) {
+      return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    }
+    function fmtDuration(s) {
+      if (s < 60) return s + " ث";
+      const m = Math.floor(s / 60);
+      return m < 60 ? m + " د" : Math.floor(m / 60) + " س " + (m % 60) + " د";
+    }
+    function timeAgo(ts) {
+      if (!ts) return "غير معروف";
+      const d = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (d < 60) return "الآن";
+      const m = Math.floor(d / 60);
+      if (m < 60) return "قبل " + m + " د";
+      const h = Math.floor(m / 60);
+      if (h < 24) return "قبل " + h + " س";
+      return "قبل " + Math.floor(h / 24) + " يوم";
+    }
+    function stopStream(s) { if (s) s.getTracks().forEach((t) => t.stop()); }
+
+    function switchTab(name) {
+      $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      $$(".tab").forEach((t) => t.classList.toggle("active", t.id === "tab-" + name));
+    }
+    $$(".nav-btn").forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+
+    async function renderHistory() {
+      await Promise.all(history.map((h) => h.uid ? nameOf(h.uid) : Promise.resolve()));
+      $("#callsEmpty").hidden = history.length > 0;
+      $("#historyList").innerHTML = history.map((h) => {
+        const name = h.uid ? (profileCache.get(h.uid)?.name || "مستخدم") : (h.name || "مستخدم");
+        return `
+        <div class="item">
+          <div class="avatar">${h.dir === "in" ? "⬅️" : "➡️"}</div>
+          <div class="item-meta"><strong>${esc(name)}</strong>
+            <small>${h.type === "video" ? "🎥 فيديو" : "🎙 صوت"} · ${timeAgo(h.at)} · ${h.duration ? fmtDuration(h.duration) : (STATUS_TEXT[h.status] || h.status)}</small>
+          </div>
+          <div class="item-actions">${h.uid ? `<button data-redial="${esc(h.uid)}" data-type="${esc(h.type)}">📞</button>` : ""}</div>
+        </div>`;
+      }).join("");
+    }
+    $("#historyList").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-redial]");
+      if (b) startCall(b.dataset.redial, b.dataset.type);
+    });
+    function addHistory(entry) {
+      history.unshift({ id: Date.now().toString(36), at: Date.now(), duration: 0, ...entry });
+      history = history.slice(0, 200);
+      save("tc_history", history);
+      renderHistory();
+    }
+    $("#clearHistoryBtn").onclick = () => {
+      if (!history.length) return;
+      const old = history;
+      history = [];
+      save("tc_history", history);
+      renderHistory();
+      toast("تم مسح السجل", "تراجع", () => { history = old; save("tc_history", history); renderHistory(); });
+    };
+
+    function setStatus(text, on) {
+      $("#peerStatus").textContent = text;
+      $("#statusDot").className = "dot " + (on ? "on" : "");
+    }
+    function initPeer() {
+      stopPeer();
+      if (!window.Peer) { setStatus("المكالمات غير متاحة حالياً", false); return; }
+      setStatus("جارٍ الاتصال…", false);
+      peer = new Peer(PEER_PREFIX + me.uid, {
+        debug: 1,
+        config: { iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ] }
+      });
+      peer.on("open", () => setStatus("متصل 🟢", true));
+      peer.on("disconnected", () => { setStatus("انقطع الاتصال 🟡", false); try { peer.reconnect(); } catch {} });
+      peer.on("error", (err) => {
+        if (err.type === "peer-unavailable") {
+          if (callActive) endCall("unavailable"); else toast("الصديق غير متاح الآن.");
+          return;
+        }
+        if (err.type === "unavailable-id") { setStatus("الحساب مفتوح بجهاز آخر ❌", false); return; }
+        setStatus("خطأ: " + err.type, false);
+      });
+      peer.on("call", onIncomingCall);
+      renderHistory();
+    }
+    function stopPeer() {
+      if (peer) { try { peer.destroy(); } catch {} peer = null; }
+      cleanupMedia();
+      hideCallOverlay();
+    }
+
+    async function getMedia(kind) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("unsupported");
+      const audio = { echoCancellation: true, noiseSuppression: true };
+      if (kind === "audio") return navigator.mediaDevices.getUserMedia({ audio, video: false });
+      const q = Number(settings.quality) || 720;
+      return navigator.mediaDevices.getUserMedia({
+        audio,
+        video: { facingMode: facing, width: { ideal: Math.floor(q * 0.75) }, height: { ideal: q } }
+      });
+    }
+    function applyFilter(name) {
+      const f = FILTERS[name] || "none";
+      $("#localVideo").style.filter = f;
+      $("#remoteVideo").style.filter = f;
+      $("#selfVideo").style.filter = f;
+    }
+    function updateCallButtons() {
+      $("#micBtn").classList.toggle("off", !micOn);
+      $("#micBtn").textContent = micOn ? "🎙️" : "🔇";
+      $("#camBtn").classList.toggle("off", !camOn);
+      $("#camBtn").textContent = camOn ? "🎥" : "🚫";
+    }
+    function showCallOverlay(name, kind) {
+      $("#callOverlay").hidden = false;
+      $("#callName").textContent = name;
+      $("#callStatus").textContent = "جارٍ الاتصال…";
+      $("#callTimer").textContent = "00:00";
+      $("#camBtn").disabled = kind !== "video";
+      $("#flipBtn").disabled = kind !== "video";
+      $("#localVideo").style.display = kind === "video" ? "block" : "none";
+      updateCallButtons();
+    }
+    function hideCallOverlay() { $("#callOverlay").hidden = true; }
+    function attachLocal() {
+      const lv = $("#localVideo");
+      lv.srcObject = localStream;
+      lv.muted = true;
+      lv.style.display = callKind === "video" ? "block" : "none";
+      lv.classList.toggle("mirror", settings.mirror && facing === "user");
+      applyFilter($("#filterSelect").value);
+    }
+    function startTimer() {
+      stopTimer();
+      timerInt = setInterval(() => {
+        $("#callTimer").textContent = fmtClock(Math.floor((Date.now() - connectedAt) / 1000));
+      }, 1000);
+    }
+    function stopTimer() { clearInterval(timerInt); timerInt = null; }
+
+    function setupCallEvents(call) {
+      call.on("stream", (remote) => {
+        remoteStream = remote;
+        $("#remoteVideo").srcObject = remote;
+        callAnswered = true;
+        connectedAt = Date.now();
+        $("#callStatus").textContent = "متصل ✅";
+        stopRing();
+        startTimer();
+        clearTimeout(callTimeout);
+      });
+      call.on("close", () => endCall(callAnswered ? "completed" : callDirection === "out" ? "canceled" : "missed"));
+      call.on("error", () => endCall("failed"));
+    }
+
+    async function startCall(uid, kind) {
+      if (!me) return;
+      if (!peer || peer.destroyed) { toast("الاتصال غير جاهز بعد."); return; }
+      if (callActive) { toast("أنهِ المكالمة الحالية أولاً."); return; }
+      callOtherUid = uid; callDirection = "out"; callKind = kind;
+      callAnswered = false; callActive = true; micOn = true; camOn = true;
+      showCallOverlay(await nameOf(uid), kind);
+      try { localStream = await getMedia(kind); attachLocal(); }
+      catch { callActive = false; hideCallOverlay(); toast("تعذر الوصول للكاميرا أو المايك."); return; }
+      activeCall = peer.call(PEER_PREFIX + uid, localStream, { metadata: { type: kind, uid: me.uid } });
+      setupCallEvents(activeCall);
+      playRing();
+      callTimeout = setTimeout(() => { if (!callAnswered) endCall("no_answer"); }, 35000);
+    }
+
+    function onIncomingCall(call) {
+      if (callActive) { try { call.close(); } catch {} return; }
+      pendingCall = call;
+      const meta = call.metadata || {};
+      incomingKind = meta.type === "video" ? "video" : "audio";
+      incomingUid = meta.uid || String(call.peer).replace(PEER_PREFIX, "");
+      nameOf(incomingUid).then((n) => { $("#incomingName").textContent = n; });
+      $("#incomingType").textContent = incomingKind === "video" ? "🎥 مكالمة فيديو واردة" : "🎙 مكالمة صوتية واردة";
+      $("#incomingModal").hidden = false;
+      playRing();
+      incomingTimeout = setTimeout(() => missIncoming("missed"), 30000);
+    }
+    $("#acceptBtn").onclick = async () => {
+      if (!pendingCall) return;
+      const call = pendingCall; pendingCall = null;
+      clearTimeout(incomingTimeout); stopRing();
+      $("#incomingModal").hidden = true;
+      callOtherUid = incomingUid; callDirection = "in"; callKind = incomingKind;
+      callAnswered = false; callActive = true; micOn = true; camOn = true;
+      showCallOverlay(await nameOf(incomingUid), incomingKind);
+      try { localStream = await getMedia(incomingKind); attachLocal(); }
+      catch { try { call.close(); } catch {} callActive = false; hideCallOverlay(); toast("تعذر الوصول للكاميرا أو المايك."); return; }
+      call.answer(localStream);
+      activeCall = call;
+      setupCallEvents(call);
+    };
+    $("#rejectBtn").onclick = () => missIncoming("rejected");
+    function missIncoming(status) {
+      if (pendingCall) {
+        const call = pendingCall; pendingCall = null;
+        try { call.close(); } catch {}
+        addHistory({ uid: incomingUid, type: incomingKind, dir: "in", status });
+      }
+      stopRing(); clearTimeout(incomingTimeout);
+      $("#incomingModal").hidden = true;
+    }
+
+    function endCall(status) {
+      if (!callActive) return;
+      callActive = false;
+      stopRing(); clearTimeout(callTimeout);
+      const duration = connectedAt ? Math.max(0, Math.round((Date.now() - connectedAt) / 1000)) : 0;
+      if (callOtherUid) addHistory({ uid: callOtherUid, type: callKind, dir: callDirection, status, duration });
+      cleanupMedia();
+      hideCallOverlay();
+    }
+    function cleanupMedia() {
+      if (activeCall) { try { activeCall.close(); } catch {} activeCall = null; }
+      stopStream(localStream); stopStream(remoteStream);
+      localStream = null; remoteStream = null;
+      $("#localVideo").srcObject = null;
+      $("#remoteVideo").srcObject = null;
+      stopTimer(); connectedAt = 0; callAnswered = false;
+    }
+    $("#endBtn").onclick = () => endCall(callAnswered ? "completed" : callDirection === "out" ? "canceled" : "missed");
+    $("#micBtn").onclick = () => {
+      if (!localStream) return;
+      micOn = !micOn;
+      localStream.getAudioTracks().forEach((t) => (t.enabled = micOn));
+      updateCallButtons();
+    };
+    $("#camBtn").onclick = () => {
+      if (callKind !== "video" || !localStream) return;
+      camOn = !camOn;
+      localStream.getVideoTracks().forEach((t) => (t.enabled = camOn));
+      updateCallButtons();
+    };
+    $("#flipBtn").onclick = async () => {
+      if (callKind !== "video" || !localStream) return;
+      facing = facing === "user" ? "environment" : "user";
+      try {
+        const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+        const nt = ns.getVideoTracks()[0];
+        const ot = localStream.getVideoTracks()[0];
+        if (activeCall && activeCall.peerConnection) {
+          const sender = activeCall.peerConnection.getSenders().find((s) => s.track && s.track.kind === "video");
+          if (sender) await sender.replaceTrack(nt);
+        }
+        if (ot) { localStream.removeTrack(ot); ot.stop(); }
+        localStream.addTrack(nt);
+        $("#localVideo").srcObject = localStream;
+        $("#localVideo").classList.toggle("mirror", settings.mirror && facing === "user");
+      } catch { toast("تعذر قلب الكاميرا."); }
+    };
+    $("#filterSelect").onchange = () => applyFilter($("#filterSelect").value);
+
+    $("#selfCheckBtn").onclick = () => { $("#selfCheckModal").hidden = false; };
+    $("#selfStartBtn").onclick = async () => {
+      try {
+        selfStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: selfFacing } });
+        $("#selfVideo").srcObject = selfStream;
+      } catch { toast("تعذر الوصول للكاميرا أو المايك."); }
+    };
+    $("#selfFlipBtn").onclick = async () => {
+      selfFacing = selfFacing === "user" ? "environment" : "user";
+      if (selfStream) {
+        stopStream(selfStream);
+        try {
+          selfStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: selfFacing } });
+          $("#selfVideo").srcObject = selfStream;
+        } catch {}
+      }
+    };
+    $("#selfStopBtn").onclick = () => { stopStream(selfStream); selfStream = null; $("#selfVideo").srcObject = null; };
+    $("#selfCloseBtn").onclick = () => { stopStream(selfStream); selfStream = null; $("#selfVideo").srcObject = null; $("#selfCheckModal").hidden = true; };
+
+    $("#themeToggle").onchange = (e) => { settings.theme = e.target.checked ? "day" : "sunset"; saveSettings(); applySettings(); };
+    $("#soundToggle").onchange = (e) => { settings.sound = e.target.checked; saveSettings(); if (!settings.sound) stopRing(); applySettings(); };
+    $("#mirrorToggle").onchange = (e) => { settings.mirror = e.target.checked; saveSettings(); if (localStream) $("#localVideo").classList.toggle("mirror", settings.mirror && facing === "user"); };
+    $("#qualitySelect").onchange = (e) => { settings.quality = e.target.value; saveSettings(); toast("ستطبق الجودة في المكالمة القادمة."); };
+    $("#ringtoneSelect").onchange = (e) => { settings.ringtone = e.target.value; saveSettings(); playRing(); setTimeout(stopRing, 1300); };
+
+    applySettings();
+    renderHistory();
+    updateBadges();
+    setTimeout(() => { $("#splash").hidden = true; }, 1200);
+    getRedirectResult(auth)
+      .then((r) => { if (r && r.user) toast("تم الدخول عبر Google ✔"); })
+      .catch((e) => { if (e && e.code) toast(arAuthError(e.code)); });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  </script>
+</body>
+</html>
