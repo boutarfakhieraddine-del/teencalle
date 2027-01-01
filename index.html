@@ -340,8 +340,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
     import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, GoogleAuthProvider, OAuthProvider, signInWithPopup, linkWithPopup, signInWithRedirect, linkWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
-
+    import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
     const firebaseConfig = {
       apiKey: "AIzaSyBckyES8LAMik4TSn6_wz_7Zx4vhiPYEMU",
       authDomain: "teencall-backend.firebaseapp.com",
@@ -507,6 +506,7 @@
         await setDoc(ref, { displayName, friends: [], online: true, lastSeen: serverTimestamp(), typingTo: "", typingAt: 0, reads: {} });
         snap = await getDoc(ref);
       }
+      try { await enableIndexedDbPersistence(db); } catch (e) { if (e.code !== "failed-precondition") console.warn("Offline persistence:", e.code); }
       const d = snap.data() || {};
       me.displayName = d.displayName || "مستخدم";
       friendsUids = Array.isArray(d.friends) ? d.friends : [];
